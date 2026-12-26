@@ -188,7 +188,7 @@ $('f').onsubmit = e => {
   h.append(
     baris($('na').value+' menang',win/total), baris('Seri',draw/total), baris($('nb').value+' menang',lose/total),
     baris('Total gol di atas 2,5',over/total), baris('Kedua tim mencetak gol',btts/total));
-  h.insertAdjacentHTML('beforeend','<small>Ini perkiraan statistik (model Poisson), bukan jaminan hasil. Cedera, susunan pemain, dan kandang/tandang tidak dihitung otomatis.</small>');
+  h.insertAdjacentHTML('beforeend','<small>Ini perkiraan statistik (model Poisson), bukan jaminan hasil. Cedera dan susunan pemain tidak dihitung.</small>');
   const na=$('na').value, nb=$('nb').value;
   const p=[win,draw,lose].map(v=>v/total);
   const t=p.indexOf(Math.max(...p));
@@ -260,28 +260,54 @@ async function ambil(kode){
 function susun(M){
   const H=M.filter(m=>m.selesai), up=M.filter(m=>m.akan&&tgl(m.d)>=tgl(Date.now()));
   if(H.length<30) return null;
-  const xg=rating(H);
+  const U=uji(H), xg=rating(H,U.lanjut);
   const s={};
   up.flatMap(m=>[m.h,m.a]).forEach(t=>{
     const L=H.filter(m=>m.h===t||m.a===t).slice(-10);
     if(L.length) s[t]=[0,1].map(k=>+(L.reduce((n,m)=>n+((m.h===t)===(k===0)?m.i:m.j),0)/L.length).toFixed(2));
   });
-  return {H:H.map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,ci:m.ci,cj:m.cj})), live:M.filter(m=>m.live).map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,menit:m.menit})), u:tgl(H[H.length-1].d), s, l:up.map(m=>[tgl(m.d),m.h,m.a,...xg(m.h,m.a),m.d])};
+  return {H:Object.assign(H.map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,ci:m.ci,cj:m.cj})),{uji:U}), live:M.filter(m=>m.live).map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,menit:m.menit})), u:tgl(H[H.length-1].d), s, l:up.map(m=>[tgl(m.d),m.h,m.a,...xg(m.h,m.a,m.d),m.d])};
 }
 // kekuatan serang/bertahan tiap tim, dihitung dari skor semua laga
-function rating(H){
-  const K=10, rata=k=>H.reduce((n,m)=>n+m[k],0)/H.length, mh=rata('i'), ma=rata('j');
+function rating(H,lanjut){
+  // model lanjutan: bobot laga terbaru (paruh 180 hari), kandang/tandang per tim, jeda istirahat
+  const akhir=Math.max(...H.map(m=>Date.parse(m.d)||0));
+  const W=m=>lanjut?Math.pow(.5,(akhir-Date.parse(m.d))/15552e6)||1:1;
+  const K=10, rata=k=>H.reduce((n,m)=>n+W(m)*m[k],0)/H.reduce((n,m)=>n+W(m),0), mh=rata('i'), ma=rata('j');
   let att={}, def={};
   const A=t=>att[t]??1, D=t=>def[t]??1;
   for(let n=0;n<8;n++){
     const S={}, g=t=>S[t]||(S[t]=[K,K,K,K]);
-    H.forEach(m=>{const h=g(m.h),a=g(m.a);
-      h[0]+=m.i; h[1]+=mh*D(m.a); a[0]+=m.j; a[1]+=ma*D(m.h);
-      h[2]+=m.j; h[3]+=ma*A(m.a); a[2]+=m.i; a[3]+=mh*A(m.h);});
+    H.forEach(m=>{const h=g(m.h),a=g(m.a),w=W(m);
+      h[0]+=w*m.i; h[1]+=w*mh*D(m.a); a[0]+=w*m.j; a[1]+=w*ma*D(m.h);
+      h[2]+=w*m.j; h[3]+=w*ma*A(m.a); a[2]+=w*m.i; a[3]+=w*mh*A(m.h);});
     att={}; def={};
     for(const t in S){att[t]=S[t][0]/S[t][1]; def[t]=S[t][2]/S[t][3];}
   }
-  return (h,a)=>[mh*A(h)*D(a),ma*A(a)*D(h)];
+  if(!lanjut) return (h,a)=>[mh*A(h)*D(a),ma*A(a)*D(h)];
+  // [gol, perkiraan] untuk: cetak kandang, bobol kandang, cetak tandang, bobol tandang
+  const T={}, ambilT=t=>T[t]||(T[t]=Array(8).fill(K)), terakhir={};
+  H.forEach(m=>{
+    const w=W(m), eh=mh*A(m.h)*D(m.a), ea=ma*A(m.a)*D(m.h), x=ambilT(m.h), y=ambilT(m.a);
+    [m.i,eh,m.j,ea].forEach((v,n)=>x[n]+=w*v);
+    [m.j,ea,m.i,eh].forEach((v,n)=>y[n+4]+=w*v);
+    [m.h,m.a].forEach(t=>terakhir[t]=Math.max(terakhir[t]||0,Date.parse(m.d)));
+  });
+  const f=(t,n)=>T[t]?T[t][n]/T[t][n+1]:1;
+  // istirahat kurang dari 4 hari: serangan dikurangi 5%
+  const lelah=(t,d)=>d&&terakhir[t]&&Date.parse(d)-terakhir[t]<3456e5?.95:1;
+  return (h,a,d)=>[mh*A(h)*D(a)*f(h,0)*f(a,6)*lelah(h,d), ma*A(a)*D(h)*f(a,4)*f(h,2)*lelah(a,d)];
+}
+// uji kedua model pada laga lalu; yang lanjutan dipakai hanya kalau lebih akurat
+function uji(H){
+  const nilai=[0,0], model={}; let n=0;
+  H.forEach(m=>{
+    const lalu=H.filter(x=>x.d.slice(0,10)<m.d.slice(0,10)); if(lalu.length<30) return;
+    const M=model[m.d.slice(0,10)]||(model[m.d.slice(0,10)]=[rating(lalu),rating(lalu,true)]);
+    M.forEach((r,v)=>{const [a,b]=r(m.h,m.a,m.d); nilai[v]+=m.i*Math.log(a||1e-6)-a+m.j*Math.log(b||1e-6)-b;});
+    n++;
+  });
+  return {n,lanjut:n>=20&&nilai[1]>nilai[0]};
 }
 // Liga Indonesia: tabel skor kandang-tandang di Wikipedia
 const WIKI='https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&redirects=1&origin=*&page='+'';
@@ -427,7 +453,7 @@ function evaluasi(H,tgl){
     urut.forEach(m=>{
       if(m.d!==hari){hari=m.d;s=S.slice();} // koreksi hanya dari hari-hari sebelumnya
       const lalu=urut.filter(x=>x.d<m.d); if(lalu.length<30) return;
-      const [a,b]=(model[m.d]||(model[m.d]=rating(lalu)))(m.h,m.a);
+      const [a,b]=(model[m.d]||(model[m.d]=rating(lalu,H.uji&&H.uji.lanjut)))(m.h,m.a,m.d);
       if(!isFinite(a+b)) return;
       const f=faktor(s);
       R.push({d:m.d,i:m.i,j:m.j,a,b,ka:a*f[0],kb:b*f[1]});
@@ -466,7 +492,7 @@ function daftarFT(){
     tambah('b',m.h+' '+m.i+' - '+m.j+' '+m.a,kartu);
     const lalu=liga.H.filter(x=>x.d<hari);
     if(lalu.length<30){tambah('p','Data sebelum laga belum cukup untuk dinilai.',kartu);return;}
-    const f=evaluasi(liga.H,hari).f, [xa,xb]=rating(lalu)(m.h,m.a).map((v,n)=>v*f[n]), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
+    const f=evaluasi(liga.H,hari).f, [xa,xb]=rating(lalu,liga.H.uji&&liga.H.uji.lanjut)(m.h,m.a,m.d).map((v,n)=>v*f[n]), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
     tambah('p',yakin?'Direkomendasikan':'Dilewati (di bawah 55%)',kartu);
     const kena=[[i>j,i===j,i<j][t], [i>=j,i<=j,i!==j,i+j>1,i+j<4][k]];
     const nama=[[m.h+' menang','Seri',m.a+' menang'][t],
@@ -573,6 +599,8 @@ $('f').addEventListener('submit',()=>{
   const tulis=(tag,teks)=>{const x=document.createElement(tag);x.textContent=teks;box.append(x);};
   const persen=v=>Math.round(v/e.n*100)+'%';
   tulis('h4','Evaluasi dari laga sebelumnya');
+  const U=liga.H.uji;
+  if(U) tulis('p',(U.lanjut?'Model lanjutan dipakai':'Model dasar dipakai')+' (kandang/tandang, laga terbaru, istirahat diuji pada '+U.n+' laga).');
   if(!e.n) tulis('p','Belum cukup laga selesai untuk dievaluasi.');
   else{
     tulis('p',e.n+' laga diuji. Tanpa koreksi: utama benar '+persen(e.benar[0][0])+', aman '+persen(e.benar[0][1])+'.');
