@@ -464,7 +464,8 @@ function evaluasi(H,tgl){
     [[r.a,r.b],[r.ka,r.kb]].forEach(([a,b],v)=>{
       nilai[v]+=r.i*Math.log(a||1e-6)-a+r.j*Math.log(b||1e-6)-b;
       pilih(a,b,r.th,r.ta,H.filter(x=>x.d<r.d),r).forEach((o,x)=>{
-        const hit=o.kena(r); benar[v][x]+=hit; (riwayat[v][n]||(riwayat[v][n]=[]))[x]=[o.p,hit];
+        const hit=o.kena(r); benar[v][x]+=hit; // [utama, aman]
+        (riwayat[v][n]||(riwayat[v][n]=[]))[x]=[o.p,hit];
       });
     });
   });
@@ -491,7 +492,7 @@ function pilih(xa,xb,h,a,lalu,m){
       teks:tim?o.teks.replace('Menang',tim+' menang'):g.judul.startsWith('Tendangan')?'Sepak pojok '+o.teks.toLowerCase():'Handicap '+o.teks});
   }));
   const urut=semua.filter(o=>!m||o.kena(m)!==null).sort((x,y)=>y.p-x.p);
-  return [urut[0],urut.find(o=>o.kat!==urut[0].kat)];
+  return [urut.find(o=>o.kat!==urut[0].kat),urut[0]];
 }
 const angka=v=>(v*100).toFixed(1).replace('.',',')+'%';
 function daftarFT(){
@@ -509,6 +510,7 @@ function daftarFT(){
     const f=evaluasi(liga.H,hari).f, [xa,xb]=rating(lalu,liga.H.uji&&liga.H.uji.lanjut)(m.h,m.a,m.d).map((v,n)=>v*f[n]), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
     pilih(xa,xb,m.h,m.a,lalu,m).forEach((o,x)=>{
       const kena=o.kena(m);
+      if(x===0&&o.p<.55){tambah('p','Utama: dilewati (di bawah 55%)',kartu);return;}
       tambah('p',(kena?'✓ ':'✗ ')+['Utama','Aman'][x]+': '+o.teks+' '+angka(o.p)+(kena?' (benar)':' (salah)'),kartu).className=kena?'ya':'tidak';
       n[x]++; benar[x]+=kena;
     });
@@ -784,15 +786,61 @@ $('f').addEventListener('submit',()=>{
   kotak.replaceChildren();
   pilih(xa,xb,h,a,(data||[]).filter(m=>m.d<tgl)).forEach((o,x)=>{
     const judul=document.createElement('h3'), isi=document.createElement('p');
-    judul.textContent=['Pilihan utama','Pilihan aman'][x]+': '+o.teks;
+    const lewati=x===0&&o.p<.55;
+    judul.textContent=['Pilihan utama','Pilihan aman'][x]+': '+(lewati?'lewati':o.teks);
     const mirip=riwayat.map(r=>r[x]).filter(r=>Math.abs(r[0]-o.p)<=.05);
-    isi.textContent='Peluang '+angka(o.p)+(o.p<.55?' (rendah, sebaiknya dilewati). ':'. ')+(mirip.length>=10?
+    if(lewati){isi.textContent='Tidak ada pilihan lain yang mencapai 55%. Tertinggi: '+o.teks+', '+angka(o.p)+'.';kotak.append(judul,isi);return;}
+    isi.textContent='Peluang '+angka(o.p)+'. '+(mirip.length>=10?
       'Di laga lalu, peluang setara kena '+Math.round(mirip.filter(r=>r[1]).length/mirip.length*100)+'% dari '+mirip.length+' laga.':'Belum cukup laga setara untuk membuktikan angka ini.');
     kotak.append(judul,isi);
   });
   const w=document.createTreeWalker(H,NodeFilter.SHOW_TEXT);
   while(w.nextNode()) w.currentNode.nodeValue=w.currentNode.nodeValue.replace(/(\d)\.(\d)/g,'$1,$2');
 });
+</script>
+<script>
+// uji akurasi: tebak ulang semua laga selesai di tiap liga ESPN
+(()=>{
+  const kartu=document.createElement('div'); kartu.className='kartu';
+  kartu.innerHTML='<h2>Tingkat keberhasilan</h2><p>Diuji pada laga yang sudah selesai musim ini.</p><div></div><button type="button" class="tbl" style="width:100%;margin-top:12px">Uji sekarang</button>';
+  $('home').prepend(kartu);
+  const isiUji=kartu.querySelector('div'), tombol=kartu.querySelector('button'), SIMPAN='analisa-uji';
+  function tampilkan(r){
+    isiUji.replaceChildren();
+    ['Pilihan utama','Pilihan aman'].forEach((nama,x)=>{
+      const [kena,n,jumlahP]=r.total[x]; if(!n) return;
+      const b=document.createElement('p'), k=document.createElement('p');
+      b.textContent=nama+': '+angka(kena/n); b.style.cssText='font-size:1.4rem;font-weight:700;color:var(--ink);margin-top:12px';
+      k.textContent=kena+' benar dari '+n+' pilihan. Perkiraan rata-rata '+angka(jumlahP/n)+'.';
+      isiUji.append(b,k);
+    });
+    const c=document.createElement('p'); c.textContent=r.liga+' liga, '+r.laga+' laga, diuji '+r.waktu+'.'; isiUji.append(c);
+    tombol.textContent='Uji ulang';
+  }
+  try{const r=JSON.parse(localStorage.getItem(SIMPAN)); if(r) tampilkan(r);}catch(e){}
+  tombol.onclick=async()=>{
+    tombol.disabled=true;
+    const total=[[0,0,0],[0,0,0]], daftarLiga=Object.values(KODE); let liga_=0, laga=0, ke=0;
+    for(const kode of daftarLiga){
+      tombol.textContent='Menguji liga '+(++ke)+' dari '+daftarLiga.length+'...';
+      try{
+        const d=susun(await ambil(kode)); if(!d) continue;
+        await new Promise(ok=>setTimeout(ok,30));
+        const e=evaluasi(d.H,'9999'); if(!e.n) continue;
+        liga_++; laga+=e.n;
+        e.riwayat.filter(Boolean).forEach(r=>r.forEach(([p,hit],x)=>{
+          if(x===0&&p<.55) return; // utama di bawah 55% dilewati
+          total[x][0]+=hit?1:0; total[x][1]++; total[x][2]+=p;
+        }));
+      }catch(err){console.warn(err);}
+    }
+    tombol.disabled=false;
+    if(!laga){tombol.textContent='Gagal memuat data. Coba lagi';return;}
+    const r={total,liga:liga_,laga,waktu:new Date().toLocaleDateString('id-ID')};
+    tampilkan(r);
+    try{localStorage.setItem(SIMPAN,JSON.stringify(r));}catch(e){}
+  };
+})();
 </script>
 </body>
 </html>
