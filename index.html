@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14235c">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Analisa Bola</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#edf1f7;--card:#fff;--ink:#101a33;--soft:#5b6784;--line:#dbe1ee;--a:#2449e0;--b:#e0487a;--hero:#14235c}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1124;--card:#171e38;--ink:#eef1fb;--soft:#a0abc9;--line:#2c365a;--a:#7d97ff;--b:#ff7aa5;--hero:#1c2a66}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+header{background:var(--hero);color:#fff;border-radius:24px;padding:24px 20px 48px;background-image:radial-gradient(circle at 100% 50%,transparent 58px,#ffffff30 59px,#ffffff30 61px,transparent 62px)}
+h1{margin:0;font-size:2rem;font-weight:800;letter-spacing:-.02em}
+header p{margin:4px 0 0;opacity:.85;max-width:28ch}
+.pilih{position:relative;background:var(--card);border-radius:18px;padding:8px 16px 16px;margin:-28px 8px 0;box-shadow:0 12px 32px #0b153026}
+label{display:block;font-size:.85rem;color:var(--soft);margin-top:10px}
+input,select{width:100%;margin-top:4px;padding:11px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+#info{font-size:.85rem;color:var(--soft)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+fieldset{margin:0;min-width:0;background:var(--card);border:0;border-radius:16px;padding:12px;box-shadow:inset 0 4px var(--a)}
+fieldset+fieldset{box-shadow:inset 0 4px var(--b)}
+legend{float:left;width:100%;font-weight:800}
+fieldset label{clear:both}
+#hasil{margin-top:14px;background:var(--card);border-radius:18px;padding:16px}
+.prediksi{background:var(--bg);border-radius:14px;padding:2px 14px}
+.prediksi h2{font-size:1rem;color:var(--soft)}
+.prediksi h3{margin:12px 0 0;color:var(--a);font-size:1.15rem}
+.prediksi p{margin:2px 0 14px;font-size:.9rem}
+.row{margin:12px 0}
+.row div:first-child{display:flex;justify-content:space-between;gap:8px}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--a)}
+small{display:block;margin-top:14px;color:var(--soft)}
+</style>
+<style>
+.logo{width:112px;height:112px}
+.logo .g{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+#splash{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;background:linear-gradient(160deg,#14235c,#2449e0);color:#fff;animation:keluar .5s 1.8s forwards}
+#splash .g{stroke-dasharray:260;stroke-dashoffset:260;animation:gambar 1.2s .1s ease-out forwards}
+#splash b{font-size:1.6rem;margin-top:12px;animation:naik .6s .7s both}
+header .logo{width:52px;height:52px;display:block;margin-bottom:8px}
+header{background-image:linear-gradient(135deg,#14235c,#2449e0 70%,#e0487a)}
+.pilih,.teams,#hasil{animation:naik .6s 1.8s both}
+#hasil{animation:naik .35s both}
+.prediksi{border-left:4px solid var(--a)}
+.bar i{animation:isi .7s ease-out both;transform-origin:left}
+@keyframes gambar{to{stroke-dashoffset:0}}
+@keyframes keluar{to{opacity:0;visibility:hidden}}
+@keyframes naik{from{opacity:0;transform:translateY(16px)}}
+@keyframes isi{from{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}#splash .g{stroke-dashoffset:0}}
+</style>
+<style>
+#splash{display:block;background:#14235c}
+#splash .logo{position:absolute;left:50%;top:50%;width:min(60vw,260px);height:min(60vw,260px);translate:-50% -50%}
+#splash .g{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
+#splash b{position:absolute;left:0;right:0;top:calc(50% + min(32vw,140px));text-align:center;animation:naik .5s .2s both}
+#splash{animation:keluar .45s 1.1s forwards}
+.pilih,.teams{animation-delay:1.1s}
+</style>
+<style>
+@supports (appearance:base-select){
+select,::picker(select){appearance:base-select}
+select{display:flex;align-items:center;min-height:52px;padding:12px 16px;border-radius:14px;font-weight:600;transition:border-color .2s,box-shadow .2s}
+select:open{border-color:var(--a);box-shadow:0 0 0 4px #2449e026}
+select::picker-icon{margin-left:auto;color:var(--a);transition:rotate .25s}
+select:open::picker-icon{rotate:180deg}
+::picker(select){margin-block:6px;padding:6px;max-height:55vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px #0b153040;opacity:0;translate:0 -8px;transition:opacity .2s,translate .2s,display .2s allow-discrete,overlay .2s allow-discrete}
+::picker(select):popover-open{opacity:1;translate:0}
+@starting-style{::picker(select):popover-open{opacity:0;translate:0 -8px}}
+option{padding:12px 14px;border-radius:12px;color:var(--ink);min-height:46px}
+option:hover,option:focus-visible{background:var(--bg)}
+option:checked{background:var(--a);color:#fff}
+option::checkmark{order:1;margin-left:auto}
+}
+</style>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#0d1630;--soft:#5a6480;--line:#dde2ec;--a:#1f4fd8;--b:#d92d3a;--hero:#14235c;--kuning:#ffd23f;--judul:'Barlow Condensed','Arial Narrow',sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#131a2f;--ink:#eef1f8;--soft:#99a3bf;--line:#252f4b;--a:#7b9bff;--b:#ff6b75}}
+body{font-family:Barlow,system-ui,sans-serif}
+main{padding:0 0 32px}
+h1,h2,h3,legend,#ft b,#live b{font-family:var(--judul)}
+header{background:var(--hero);background-image:none;border-radius:0;padding:18px 20px 16px;border-bottom:4px solid var(--kuning);display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center}
+header .logo{width:40px;height:40px;margin:0;grid-row:span 2}
+header h1{text-transform:uppercase;font-size:1.9rem;line-height:1;letter-spacing:.01em}
+header p{font-size:.85rem;opacity:.75;max-width:none}
+header button{grid-column:2;justify-self:start}
+.pilih{margin:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);padding:6px 16px 14px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;animation-name:none}
+.pilih label:first-child,.pilih label:nth-child(4),.pilih #info{grid-column:1/-1}
+label{font-weight:600;font-size:.8rem}
+input,select{border-radius:6px;background:var(--card);color-scheme:light dark}
+main:has(#hasil[hidden]) #f{display:none}
+.teams{gap:0;margin:16px 16px 0;background:var(--hero);color:#fff;border-radius:8px 8px 0 0}
+fieldset,fieldset+fieldset{background:none;box-shadow:none;border-radius:0;text-align:center;padding:14px 10px}
+fieldset+fieldset{border-left:1px solid #ffffff26}
+legend{float:none;width:100%;text-transform:uppercase;font-size:.8rem;color:var(--kuning);padding:0}
+fieldset legend{float:left}
+fieldset label{color:#b8c2e6;font-weight:400;text-align:center}
+fieldset input{background:none;border:0;color:#fff;text-align:center;padding:0;font:700 1.8rem var(--judul)}
+fieldset label:first-of-type{font-size:0}
+fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
+#hasil{margin:0 16px;border-radius:0 0 8px 8px;border:1px solid var(--line);border-top:0}
+.prediksi{background:none;border:0;border-radius:0;padding:0;border-bottom:1px solid var(--line)}
+.prediksi h2{display:none}
+.prediksi h3{color:var(--ink);text-transform:uppercase;font-size:1.35rem;line-height:1.15;padding-left:10px;border-left:4px solid var(--a)}
+.prediksi h3~h3{border-color:var(--kuning)}
+.prediksi p{color:var(--soft);padding-left:14px}
+.bar,.bar i{border-radius:0;height:5px}
+#ft,#live{margin:16px;border-radius:8px;border:1px solid var(--line);box-shadow:none;padding:0 14px 6px}
+#live{border-top:3px solid var(--b)}
+#ft h2,#live h2,#hasil h2,#hasil h3{text-transform:uppercase}
+#ft article,#live article{background:none;border-radius:0;border-top:1px solid var(--line);margin:0;padding:10px 0}
+#ft b,#live b{font-size:1.2rem}
+.teams{animation:naik .3s both}
+.ya{color:#15803d}.tidak{color:var(--b)}
+@media(prefers-color-scheme:dark){.ya{color:#4ade80}}
+</style>
+<style>
+#hasil h4,#ft h5{margin:14px 0 4px;font:700 .95rem var(--judul);text-transform:uppercase}
+.row em{display:block;margin-top:3px;font-size:.78rem;font-style:normal;font-weight:600}
+</style>
+</head>
+<body>
+<div id="splash"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle class="g" cx="50" cy="50" r="38"/><path class="g" d="M22 66 40 50 53 60 76 34M62 34H76V48"/></svg><b>Analisa Bola</b></div>
+<main>
+<header><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle class="g" cx="50" cy="50" r="38"/><path class="g" d="M22 66 40 50 53 60 76 34M62 34H76V48"/></svg><h1>Analisa Bola</h1><p>Pilih negara, liga, lalu laga. Statistik terisi otomatis.</p><button id="pasang" type="button" hidden style="width:auto;margin-top:12px;padding:10px 16px;border-radius:10px;background:#fff;color:#14235c">Pasang aplikasi</button></header>
+<div class="pilih">
+<label>Tanggal<input type="date" id="tanggal"></label>
+<label>Negara<select id="neg"></select></label>
+<label>Liga<select id="liga" disabled></select></label>
+<label>Laga<select id="laga" disabled></select></label>
+<p id="info" role="status"></p>
+</div>
+<form id="f">
+  <div class="teams">
+    <fieldset><legend>Tuan rumah</legend>
+      <label>Nama tim<input readonly id="na" required></label>
+      <label>Rata-rata gol dicetak<input readonly id="ga" type="number" step="0.01" min="0" max="10" required></label>
+      <label>Rata-rata gol kebobolan<input readonly id="ka" type="number" step="0.01" min="0" max="10" required></label>
+    </fieldset>
+    <fieldset><legend>Tamu</legend>
+      <label>Nama tim<input readonly id="nb" required></label>
+      <label>Rata-rata gol dicetak<input readonly id="gb" type="number" step="0.01" min="0" max="10" required></label>
+      <label>Rata-rata gol kebobolan<input readonly id="kb" type="number" step="0.01" min="0" max="10" required></label>
+    </fieldset>
+  </div>
+</form>
+<section id="hasil" aria-live="polite" hidden></section>
+<section id="home">
+<div class="kartu"><h2>Tentang aplikasi</h2><p>Analisa Bola memperkirakan peluang hasil laga dari statistik gol dengan model Poisson.</p></div>
+<div class="kartu"><h2>Cara pakai</h2><p>Buka menu Prediksi, pilih tanggal, negara, liga, lalu laga. Laga bisa disimpan ke Favorit.</p></div>
+<div class="kartu"><h2>Sumber data</h2><p>ESPN, Wikipedia, dan data tersimpan di aplikasi.</p></div>
+<div class="kartu"><h2>Catatan</h2><p>Hasilnya perkiraan statistik, bukan jaminan.</p></div>
+<button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
+</section>
+<section id="fav"></section>
+<button type="button" id="bintang" class="tbl" hidden></button>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+function poisson(l){ let p=[Math.exp(-l)]; for(let k=1;k<=15;k++) p[k]=p[k-1]*l/k; return p; }
+function baris(nama,v){
+  const r=document.createElement('div'); r.className='row';
+  r.innerHTML='<div><span></span><b>'+(v*100).toFixed(1)+'%</b></div><div class="bar"><i style="width:'+v*100+'%"></i></div>';
+  r.querySelector('span').textContent=nama; return r;
+}
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const [xa,xb]=xgm||[(+$('ga').value + +$('kb').value)/2, (+$('gb').value + +$('ka').value)/2];
+  const A=poisson(xa), B=poisson(xb);
+  let win=0,draw=0,lose=0,over=0,btts=0,total=0,skor=[];
+  A.forEach((pa,i)=>B.forEach((pb,j)=>{
+    const p=pa*pb; total+=p;
+    if(i>j) win+=p; else if(i<j) lose+=p; else draw+=p;
+    if(i+j>2) over+=p;
+    if(i&&j) btts+=p;
+    skor.push([i+' - '+j,p]);
+  }));
+  skor.sort((a,b)=>b[1]-a[1]);
+  const h=$('hasil'); h.innerHTML='<h2>Hasil analisa</h2><p>Perkiraan gol: '+xa.toFixed(2)+' - '+xb.toFixed(2)+'</p>';
+  h.append(
+    baris($('na').value+' menang',win/total), baris('Seri',draw/total), baris($('nb').value+' menang',lose/total),
+    baris('Total gol di atas 2,5',over/total), baris('Kedua tim mencetak gol',btts/total));
+  h.insertAdjacentHTML('beforeend','<small>Ini perkiraan statistik (model Poisson), bukan jaminan hasil. Cedera, susunan pemain, dan kandang/tandang tidak dihitung otomatis.</small>');
+  const na=$('na').value, nb=$('nb').value;
+  const p=[win,draw,lose].map(v=>v/total);
+  const t=p.indexOf(Math.max(...p));
+  // peluang opsi aman untuk perkiraan gol a dan b
+  const cek=(a,b)=>{const X=poisson(a),Y=poisson(b);let n=0,o=[0,0,0,0,0];
+    X.forEach((x,i)=>Y.forEach((y,j)=>{const q=x*y;n+=q;
+      [i>=j,i<=j,i!==j,i+j>1,i+j<4].forEach((v,k)=>{if(v)o[k]+=q;});}));
+    return o.map(v=>v/n);};
+  const uji=[cek(xa,xb),cek(xa*.8,xb),cek(xa,xb*.8)];
+  const nama=[na+' menang atau seri',nb+' menang atau seri','Tidak seri','Total gol di atas 1,5','Total gol di bawah 3,5'];
+  const terburuk=nama.map((_,k)=>Math.min(...uji.map(u=>u[k])));
+  const k=terburuk.indexOf(Math.max(...terburuk));
+  const kotak=document.createElement('div');
+  kotak.className='prediksi'; kotak.innerHTML='<h2>Prediksi</h2><h3></h3><p></p><h3></h3><p></p>';
+  const el=kotak.querySelectorAll('h3,p');
+  el[0].textContent='1. Prediksi utama: '+[na+' menang','Seri',nb+' menang'][t];
+  el[1].textContent='Peluang '+(p[t]*100).toFixed(1)+'%, odds wajar '+(1/p[t]).toFixed(2)+' (dihitung model, bukan odds bandar).';
+  el[1].textContent=(p[t]>=.55?'DIREKOMENDASIKAN. ':'LEWATI, peluang di bawah 55%. ')+el[1].textContent;
+  el[2].textContent='2. Lebih aman: '+nama[k];
+  el[3].textContent=(uji[0][k]*100).toFixed(1)+'% normal, paling rendah '+(terburuk[k]*100).toFixed(1)+'% jika serangan salah satu tim turun 20%. Tetap bisa meleset.';
+  h.prepend(kotak);
+  h.hidden=false; 
+};
+const DATA={"Indonesia":{"Super League":{"u":"2026-12-25","s":{"Persija Jakarta":[2.06,0.75],"Dewa United":[2.0,1.0],"Persita":[1.94,1.19],"Persib Bandung":[2.13,1.27],"Bali United":[2.25,1.25],"Madura United":[1.38,1.06],"Bhayangkara FC":[1.06,1.0],"Borneo FC":[1.33,1.07],"Persik Kediri":[1.62,1.56],"Java United":[1.56,1.25],"PSM Makassar":[1.19,1.56],"PSIM Yogyakarta":[1.19,1.44],"Arema FC":[1.75,2.31],"Isenmulang Kalteng":[0.94,1.62],"Garudayaksa FC":[1.12,2.25],"Persebaya Surabaya":[0.75,1.25],"PSS Sleman":[1.56,2.25],"Persijap Jepara":[0.69,2.38]},"l":[["2026-12-26","Java United","Dewa United"],["2026-12-26","Bali United","Persebaya Surabaya"],["2026-12-26","Persijap Jepara","PSM Makassar"],["2026-12-26","PSS Sleman","Persija Jakarta"],["2026-12-26","Garudayaksa FC","Isenmulang Kalteng"],["2026-12-27","Bhayangkara FC","Persik Kediri"],["2026-12-27","Persib Bandung","PSIM Yogyakarta"],["2026-12-28","Arema FC","Persita"],["2026-12-28","Borneo FC","Madura United"],["2027-01-14","Persib Bandung","Borneo FC"],["2027-01-17","Bhayangkara FC","Java United"],["2027-01-17","Persebaya Surabaya","Arema FC"],["2027-01-17","Madura United","Garudayaksa FC"],["2027-01-18","Dewa United","Persib Bandung"],["2027-01-18","PSM Makassar","Borneo FC"]]}},"Inggris":{"Premier League":{"u":"2026-09-20","s":{"Brentford FC":[2.0,0.8],"Newcastle United FC":[1.8,1.8],"Manchester City FC":[2.6,1.0],"Tottenham Hotspur FC":[0.4,1.6],"Manchester United FC":[1.6,1.6],"Sunderland AFC":[1.2,2.0],"Fulham FC":[1.0,1.6],"Chelsea FC":[2.0,2.4],"Crystal Palace FC":[1.2,2.2],"Ipswich Town FC":[1.4,2.2],"Arsenal FC":[1.6,0.8],"Brighton & Hove Albion FC":[3.2,1.0],"Nottingham Forest FC":[0.8,1.0],"Liverpool FC":[1.4,0.8],"Aston Villa FC":[0.8,1.8],"Leeds United FC":[1.4,0.6],"Coventry City FC":[0.2,2.0],"Hull City AFC":[1.2,0.8],"Everton FC":[1.2,0.6],"AFC Bournemouth":[1.2,1.6]},"l":[["2026-12-26","Aston Villa FC","Leeds United FC",0.954,1.414],["2026-12-26","Everton FC","Sunderland AFC",1.526,0.982],["2026-12-26","Fulham FC","Brighton & Hove Albion FC",1.146,2.071],["2026-12-26","Tottenham Hotspur FC","AFC Bournemouth",1.099,1.36],["2026-12-26","Ipswich Town FC","Brentford FC",1.271,1.837],["2026-12-26","Hull City AFC","Liverpool FC",1.125,1.028],["2026-12-26","Newcastle United FC","Manchester City FC",1.601,1.945],["2026-12-27","Coventry City FC","Chelsea FC",1.295,1.807],["2026-12-27","Manchester United FC","Nottingham Forest FC",1.548,1.14],["2026-12-27","Crystal Palace FC","Arsenal FC",1.166,1.628],["2026-12-29","Hull City AFC","Leeds United FC",0.992,1.038],["2026-12-29","Tottenham Hotspur FC","Brighton & Hove Albion FC",0.968,2.126],["2026-12-29","Everton FC","Manchester City FC",1.221,1.311],["2026-12-30","Fulham FC","Arsenal FC",1.012,1.385],["2026-12-30","Coventry City FC","Brentford FC",0.87,1.658],["2026-12-30","Newcastle United FC","Nottingham Forest FC",1.665,1.254],["2026-12-30","Manchester United FC","Sunderland AFC",1.86,1.325],["2026-12-30","Crystal Palace FC","AFC Bournemouth",1.498,1.558],["2026-12-30","Aston Villa FC","Liverpool FC",1.082,1.401],["2026-12-30","Ipswich Town FC","Chelsea FC",1.891,2.001],["2027-01-01","Leeds United FC","Everton FC",1.175,0.839],["2027-01-02","Brighton & Hove Albion FC","Manchester United FC",2.459,1.262],["2027-01-02","Brentford FC","Crystal Palace FC",2.133,1.047],["2027-01-02","Arsenal FC","Ipswich Town FC",1.917,1.036],["2027-01-02","Sunderland AFC","Hull City AFC",1.186,1.32],["2027-01-02","Liverpool FC","Coventry City FC",1.652,0.737],["2027-01-02","Nottingham Forest FC","Fulham FC",1.313,1.028],["2027-01-02","AFC Bournemouth","Aston Villa FC",1.641,1.144],["2027-01-03","Chelsea FC","Newcastle United FC",2.208,1.873],["2027-01-03","Manchester City FC","Tottenham Hotspur FC",2.09,0.835]]},"Championship":{"u":"2026-09-20","s":{"Bolton Wanderers FC":[1.38,1.88],"Charlton Athletic FC":[0.88,1.25],"Wrexham AFC":[1.12,1.5],"Lincoln City FC":[0.88,1.0],"Middlesbrough FC":[2.0,1.5],"Blackburn Rovers FC":[1.5,1.5],"Norwich City FC":[2.0,2.12],"Sheffield United FC":[1.12,1.38],"West Ham United FC":[2.75,1.38],"Preston North End FC":[1.0,1.88],"Swansea City AFC":[1.62,0.75],"Birmingham City FC":[1.5,1.38],"Stoke City FC":[1.62,1.5],"Watford FC":[0.88,1.25],"Wolverhampton Wanderers FC":[2.14,1.43],"Southampton FC":[2.38,1.25],"Burnley FC":[1.12,2.12],"West Bromwich Albion FC":[1.25,1.0],"Cardiff City FC":[1.25,1.5],"Derby County FC":[0.88,1.75],"Portsmouth FC":[1.29,1.43],"Queens Park Rangers FC":[1.25,0.88],"Bristol City FC":[1.38,1.5],"Millwall FC":[1.88,1.88]},"l":[["2026-12-26","Bolton Wanderers FC","Burnley FC",1.908,1.279],["2026-12-26","Sheffield United FC","Middlesbrough FC",1.465,1.442],["2026-12-26","Portsmouth FC","Watford FC",1.387,1.077],["2026-12-26","Blackburn Rovers FC","Birmingham City FC",1.587,1.306],["2026-12-26","West Ham United FC","Norwich City FC",2.954,1.517],["2026-12-26","Wolverhampton Wanderers FC","Swansea City AFC",1.573,1.315],["2026-12-26","Queens Park Rangers FC","Bristol City FC",1.52,0.991],["2026-12-26","Stoke City FC","Wrexham AFC",1.721,1.116],["2026-12-26","Cardiff City FC","Millwall FC",1.641,1.532],["2026-12-26","Lincoln City FC","West Bromwich Albion FC",1.066,0.947],["2026-12-26","Preston North End FC","Derby County FC",1.554,1.225],["2026-12-26","Charlton Athletic FC","Southampton FC",1.213,1.629],["2026-12-29","Wrexham AFC","Blackburn Rovers FC",1.481,1.265],["2026-12-29","West Bromwich Albion FC","Preston North End FC",1.811,0.907],["2026-12-29","Derby County FC","Sheffield United FC",1.232,1.222],["2026-12-29","Swansea City AFC","Queens Park Rangers FC",1.418,0.874],["2026-12-29","Watford FC","Wolverhampton Wanderers FC",1.26,1.431],["2026-12-29","Norwich City FC","Charlton Athletic FC",1.798,1.228],["2026-12-29","Burnley FC","Lincoln City FC",1.167,1.2],["2026-12-29","Birmingham City FC","Cardiff City FC",1.766,1.116],["2026-12-29","Middlesbrough FC","Bolton Wanderers FC",2.269,1.259],["2026-12-29","Bristol City FC","Stoke City FC",1.572,1.415],["2026-12-29","Millwall FC","Portsmouth FC",1.96,1.296],["2026-12-29","Southampton FC","West Ham United FC",2.285,1.756],["2027-01-01","Middlesbrough FC","Preston North End FC",2.382,1.121],["2027-01-01","Southampton FC","Cardiff City FC",2.438,1.122],["2027-01-01","Watford FC","Queens Park Rangers FC",1.054,1.025],["2027-01-01","Burnley FC","Sheffield United FC",1.351,1.335],["2027-01-01","Derby County FC","Blackburn Rovers FC",1.341,1.446],["2027-01-01","Birmingham City FC","Portsmouth FC",1.752,1.136]]}},"Spanyol":{"La Liga":{"u":"2026-09-20","s":{"Real Madrid CF":[2.57,1.14],"Real Betis Balompié":[1.29,1.0],"Real Racing Club de Santander":[1.57,3.0],"RC Deportivo La Coruña":[1.43,1.14],"CA Osasuna":[0.86,1.86],"Sevilla FC":[1.43,1.29],"Real Sociedad de Fútbol":[1.29,1.86],"Levante UD":[1.33,2.0],"Villarreal CF":[1.86,1.71],"Elche CF":[1.57,2.43],"Valencia CF":[0.57,1.86],"FC Barcelona":[4.43,1.0],"Rayo Vallecano de Madrid":[1.57,2.29],"Getafe CF":[0.57,1.0],"RC Celta de Vigo":[1.14,0.86],"RCD Espanyol de Barcelona":[1.43,1.43],"Club Atlético de Madrid":[2.29,1.0],"Málaga CF":[0.43,1.71],"Deportivo Alavés":[1.57,0.86],"Athletic Club":[1.17,1.0]},"l":[["2027-01-03","Real Madrid CF","Getafe CF",2.036,0.775],["2027-01-03","Real Sociedad de Fútbol","CA Osasuna",1.872,1.149],["2027-01-03","Levante UD","Valencia CF",1.809,1.052],["2027-01-03","Real Racing Club de Santander","Athletic Club",1.391,1.725],["2027-01-03","Málaga CF","Elche CF",1.356,1.438],["2027-01-03","Real Betis Balompié","Deportivo Alavés",1.303,1.078],["2027-01-03","RC Celta de Vigo","RC Deportivo La Coruña",1.345,1.105],["2027-01-03","RCD Espanyol de Barcelona","FC Barcelona",1.33,2.479],["2027-01-03","Villarreal CF","Sevilla FC",1.715,1.409],["2027-01-03","Rayo Vallecano de Madrid","Club Atlético de Madrid",1.483,1.927],["2027-01-10","Athletic Club","Villarreal CF",1.666,1.179],["2027-01-10","Elche CF","Getafe CF",1.563,1.08],["2027-01-10","Real Madrid CF","Levante UD",2.564,1.134],["2027-01-10","CA Osasuna","FC Barcelona",1.122,2.921],["2027-01-10","RC Deportivo La Coruña","Rayo Vallecano de Madrid",1.892,1.29],["2027-01-10","Club Atlético de Madrid","Real Racing Club de Santander",3.049,1.167],["2027-01-10","Deportivo Alavés","Real Sociedad de Fútbol",1.826,1.045],["2027-01-10","Sevilla FC","RC Celta de Vigo",1.457,0.99],["2027-01-10","RCD Espanyol de Barcelona","Real Betis Balompié",1.323,1.204],["2027-01-10","Valencia CF","Málaga CF",1.264,0.944],["2027-01-17","Málaga CF","Real Madrid CF",0.973,1.873],["2027-01-17","FC Barcelona","Elche CF",3.973,1.155],["2027-01-17","Villarreal CF","Deportivo Alavés",1.581,1.388],["2027-01-17","Real Racing Club de Santander","CA Osasuna",2.032,1.488],["2027-01-17","Levante UD","RCD Espanyol de Barcelona",1.622,1.379],["2027-01-17","RC Celta de Vigo","Valencia CF",1.548,0.818],["2027-01-17","Getafe CF","Athletic Club",0.894,1.07],["2027-01-17","Rayo Vallecano de Madrid","Sevilla FC",1.561,1.516],["2027-01-17","Real Betis Balompié","RC Deportivo La Coruña",1.497,1.064],["2027-01-17","Club Atlético de Madrid","Real Sociedad de Fútbol",2.356,1.076]]}},"Italia":{"Serie A":{"u":"2026-09-20","s":{"AC Milan":[2.0,0.8],"US Lecce":[1.0,2.0],"Juventus FC":[1.6,0.8],"Udinese Calcio":[1.6,2.2],"Venezia FC":[0.8,2.6],"Torino FC":[1.0,1.6],"ACF Fiorentina":[1.2,2.4],"Genoa CFC":[0.6,2.0],"Frosinone Calcio":[1.8,0.8],"AS Roma":[2.8,0.6],"SS Lazio":[1.6,0.6],"SSC Napoli":[1.4,1.2],"Cagliari Calcio":[1.0,0.4],"Como 1907":[1.8,1.2],"Atalanta BC":[1.0,1.4],"AC Monza":[1.6,2.4],"US Sassuolo Calcio":[1.8,1.8],"FC Internazionale Milano":[3.0,1.6],"Parma Calcio 1913":[0.8,1.4],"Bologna FC 1909":[0.6,1.2]},"l":[["2027-01-03","Udinese Calcio","Atalanta BC",1.55,1.536],["2027-01-03","Como 1907","US Lecce",1.857,1.187],["2027-01-03","AS Roma","Frosinone Calcio",1.654,1.122],["2027-01-03","Parma Calcio 1913","SSC Napoli",1.118,1.367],["2027-01-03","Cagliari Calcio","Genoa CFC",1.466,0.765],["2027-01-03","Torino FC","Venezia FC",1.728,1.183],["2027-01-03","AC Monza","AC Milan",1.24,2.022],["2027-01-03","FC Internazionale Milano","US Sassuolo Calcio",2.476,1.611],["2027-01-03","Bologna FC 1909","Juventus FC",0.914,1.416],["2027-01-03","ACF Fiorentina","SS Lazio",1.082,1.82],["2027-01-06","Frosinone Calcio","Bologna FC 1909",1.465,0.904],["2027-01-06","US Sassuolo Calcio","Udinese Calcio",1.925,1.73],["2027-01-06","Genoa CFC","AC Monza",1.439,1.665],["2027-01-06","Venezia FC","AS Roma",0.909,2.532],["2027-01-06","SSC Napoli","Cagliari Calcio",0.973,1.109],["2027-01-06","AC Milan","ACF Fiorentina",2.168,1.111],["2027-01-06","Juventus FC","Torino FC",1.598,1.008],["2027-01-06","Atalanta BC","Como 1907",1.29,1.522],["2027-01-06","SS Lazio","FC Internazionale Milano",1.53,1.63],["2027-01-06","US Lecce","Parma Calcio 1913",1.311,1.331],["2027-01-10","ACF Fiorentina","US Lecce",1.586,1.594],["2027-01-10","Udinese Calcio","SSC Napoli",1.462,1.602],["2027-01-10","Torino FC","Atalanta BC",1.268,1.329],["2027-01-10","AC Monza","Frosinone Calcio",1.24,1.85],["2027-01-10","FC Internazionale Milano","Juventus FC",1.764,1.545],["2027-01-10","Parma Calcio 1913","Venezia FC",1.616,1.167],["2027-01-10","Bologna FC 1909","Genoa CFC",1.319,1.049],["2027-01-10","Cagliari Calcio","US Sassuolo Calcio",1.425,1.076],["2027-01-10","Como 1907","SS Lazio",1.266,1.355],["2027-01-10","AS Roma","AC Milan",1.655,1.227]]}},"Jerman":{"Bundesliga":{"u":"2026-09-20","s":{"Bayer 04 Leverkusen":[2.5,1.25],"FC Bayern München":[3.5,0.5],"RB Leipzig":[2.25,1.25],"Hamburger SV":[0.5,3.25],"1. FC Köln":[1.5,2.25],"VfB Stuttgart":[1.5,2.25],"FC Augsburg":[2.75,1.5],"Borussia Dortmund":[2.25,0.5],"1. FC Union Berlin":[1.0,4.25],"SC Freiburg":[3.0,0.75],"Borussia Mönchengladbach":[1.5,4.0],"Eintracht Frankfurt":[2.25,2.5],"TSG 1899 Hoffenheim":[1.75,2.5],"SV 07 Elversberg":[2.0,1.75],"SC Paderborn 07":[0.75,1.25],"SV Werder Bremen":[2.0,2.0],"1. FSV Mainz 05":[2.5,1.5],"FC Schalke 04":[0.75,1.0]},"l":[["2027-01-09","VfB Stuttgart","FC Augsburg",2.01,1.852],["2027-01-09","Hamburger SV","Bayer 04 Leverkusen",1.374,2.03],["2027-01-09","1. FC Köln","SC Freiburg",1.548,1.901],["2027-01-09","Eintracht Frankfurt","FC Schalke 04",1.989,1.173],["2027-01-09","TSG 1899 Hoffenheim","SV 07 Elversberg",2.331,1.823],["2027-01-09","Borussia Mönchengladbach","FC Bayern München",1.607,2.619],["2027-01-09","Borussia Dortmund","1. FSV Mainz 05",2.402,1.102],["2027-01-09","SV Werder Bremen","1. FC Union Berlin",3.756,1.186],["2027-01-09","SC Paderborn 07","RB Leipzig",1.561,1.163],["2027-01-13","1. FSV Mainz 05","TSG 1899 Hoffenheim",3.1,1.371],["2027-01-13","SC Freiburg","Hamburger SV",3.706,0.742],["2027-01-13","FC Schalke 04","SV Werder Bremen",1.778,1.153],["2027-01-13","RB Leipzig","VfB Stuttgart",2.482,1.135],["2027-01-13","1. FC Union Berlin","SC Paderborn 07",1.658,1.591],["2027-01-13","FC Bayern München","Bayer 04 Leverkusen",2.564,1.106],["2027-01-13","FC Augsburg","Borussia Mönchengladbach",4.256,1.206],["2027-01-13","SV 07 Elversberg","Eintracht Frankfurt",2.841,1.508],["2027-01-13","1. FC Köln","Borussia Dortmund",1.48,1.664],["2027-01-16","SV Werder Bremen","SV 07 Elversberg",2.485,1.514],["2027-01-16","Eintracht Frankfurt","FC Bayern München",1.856,2.039],["2027-01-16","SC Paderborn 07","1. FC Köln",2.057,1.007],["2027-01-16","TSG 1899 Hoffenheim","RB Leipzig",2.05,1.69],["2027-01-16","Bayer 04 Leverkusen","FC Schalke 04",1.999,0.875],["2027-01-16","VfB Stuttgart","1. FSV Mainz 05",2.158,1.601],["2027-01-16","Hamburger SV","FC Augsburg",1.497,2.315],["2027-01-16","Borussia Mönchengladbach","1. FC Union Berlin",3.328,1.696],["2027-01-16","Borussia Dortmund","SC Freiburg",1.869,1.21],["2027-01-23","SV Werder Bremen","SC Freiburg",1.918,1.676],["2027-01-23","Hamburger SV","Borussia Dortmund",1.196,1.924],["2027-01-23","SC Paderborn 07","1. FSV Mainz 05",1.761,1.265]]}},"Prancis":{"Ligue 1":{"u":"2026-09-20","s":{"Olympique de Marseille":[1.4,1.6],"Le Havre AC":[0.8,1.4],"Paris FC":[1.6,0.6],"Toulouse FC":[1.4,1.8],"Lille OSC":[1.6,0.8],"Stade Brestois 29":[1.4,1.6],"Racing Club de Lens":[1.8,1.8],"Stade Rennais FC 1901":[1.6,1.8],"Le Mans FC":[1.8,1.8],"FC Lorient":[1.0,1.2],"Angers SCO":[1.2,1.0],"AJ Auxerre":[1.4,2.4],"RC Strasbourg Alsace":[2.0,2.0],"Paris Saint-Germain FC":[1.6,1.4],"ES Troyes AC":[0.8,2.2],"AS Monaco FC":[1.6,0.6],"Olympique Lyonnais":[2.0,0.4],"OGC Nice":[0.6,1.2]},"l":[["2027-01-02","Le Mans FC","Olympique Lyonnais",1.2,1.666],["2027-01-02","Stade Brestois 29","Olympique de Marseille",1.528,1.348],["2027-01-02","ES Troyes AC","Stade Rennais FC 1901",1.456,1.67],["2027-01-02","Toulouse FC","Angers SCO",1.439,1.312],["2027-01-02","AS Monaco FC","OGC Nice",1.52,0.718],["2027-01-02","Paris FC","Le Havre AC",1.615,0.841],["2027-01-02","FC Lorient","AJ Auxerre",1.72,1.23],["2027-01-02","Lille OSC","RC Strasbourg Alsace",1.883,1.294],["2027-01-03","Racing Club de Lens","Paris Saint-Germain FC",1.631,1.538],["2027-01-16","Olympique de Marseille","Lille OSC",1.315,1.379],["2027-01-16","Olympique Lyonnais","FC Lorient",1.65,0.769],["2027-01-16","Paris FC","Toulouse FC",1.847,1.024],["2027-01-16","Stade Rennais FC 1901","Racing Club de Lens",1.787,1.546],["2027-01-16","OGC Nice","Le Havre AC",1.167,1.024],["2027-01-16","AJ Auxerre","ES Troyes AC",1.923,1.435],["2027-01-16","RC Strasbourg Alsace","Le Mans FC",2.136,1.632],["2027-01-16","AS Monaco FC","Stade Brestois 29",1.681,0.914],["2027-01-16","Angers SCO","Paris Saint-Germain FC",1.338,1.278],["2027-01-23","Le Havre AC","Stade Rennais FC 1901",1.448,1.363],["2027-01-23","RC Strasbourg Alsace","Olympique Lyonnais",1.314,1.682],["2027-01-23","Lille OSC","Paris FC",1.253,1.128],["2027-01-23","Racing Club de Lens","Stade Brestois 29",1.76,1.337],["2027-01-23","Paris Saint-Germain FC","AJ Auxerre",2.247,1.256],["2027-01-23","ES Troyes AC","AS Monaco FC",0.978,1.637],["2027-01-23","FC Lorient","Olympique de Marseille",1.346,1.223],["2027-01-23","Le Mans FC","Angers SCO",1.526,1.323],["2027-01-23","Toulouse FC","OGC Nice",1.504,1.106],["2027-01-30","Paris FC","AJ Auxerre",2.124,1.007],["2027-01-30","Olympique Lyonnais","Lille OSC",1.47,0.951],["2027-01-30","Stade Rennais FC 1901","FC Lorient",1.556,1.198]]}},"Belanda":{"Eredivisie":{"u":"2026-09-20","s":{"Sparta Rotterdam":[1.43,2.43],"PSV":[3.43,1.43],"AZ":[2.57,0.86],"SC Heerenveen":[1.57,1.29],"FC Groningen":[2.14,1.86],"Go Ahead Eagles":[2.29,2.0],"SBV Excelsior":[2.14,1.29],"Feyenoord Rotterdam":[3.57,1.0],"FC Twente '65":[2.14,1.0],"NEC":[1.71,1.86],"FC Utrecht":[1.57,3.43],"Telstar 1963":[0.71,1.71],"SC Cambuur-Leeuwarden":[1.43,2.71],"PEC Zwolle":[0.86,2.86],"Willem II Tilburg":[0.86,2.86],"Fortuna Sittard":[1.86,2.0],"ADO Den Haag":[1.0,2.43],"AFC Ajax":[3.0,1.29]},"l":[["2027-01-08","FC Twente '65","Fortuna Sittard",1.82,1.543],["2027-01-09","Sparta Rotterdam","SBV Excelsior",1.22,2.412],["2027-01-09","PEC Zwolle","FC Utrecht",1.661,2.435],["2027-01-09","Willem II Tilburg","AFC Ajax",1.055,3.5],["2027-01-09","AZ","SC Heerenveen",1.669,1.411],["2027-01-10","NEC","SC Cambuur-Leeuwarden",1.968,1.918],["2027-01-10","Feyenoord Rotterdam","PSV",1.976,2.403],["2027-01-10","ADO Den Haag","Telstar 1963",1.211,1.558],["2027-01-10","FC Groningen","Go Ahead Eagles",1.895,2.241],["2027-01-15","SC Heerenveen","Sparta Rotterdam",1.786,1.553],["2027-01-16","Telstar 1963","NEC",1.156,1.801],["2027-01-16","SBV Excelsior","Feyenoord Rotterdam",1.351,2.293],["2027-01-16","ADO Den Haag","PEC Zwolle",1.598,1.68],["2027-01-16","Fortuna Sittard","PSV",1.416,3.066],["2027-01-17","FC Utrecht","FC Twente '65",1.221,3.009],["2027-01-17","Go Ahead Eagles","AZ",1.38,2.554],["2027-01-17","AFC Ajax","FC Groningen",2.265,1.847],["2027-01-17","SC Cambuur-Leeuwarden","Willem II Tilburg",1.922,1.922],["2027-01-22","SBV Excelsior","Fortuna Sittard",1.725,1.643],["2027-01-23","AFC Ajax","Telstar 1963",2.157,1.168],["2027-01-23","Feyenoord Rotterdam","PEC Zwolle",2.875,1.176],["2027-01-23","FC Twente '65","SC Heerenveen",1.529,1.445],["2027-01-23","PSV","ADO Den Haag",2.807,1.342],["2027-01-24","Go Ahead Eagles","SC Cambuur-Leeuwarden",2.331,1.987],["2027-01-24","NEC","Willem II Tilburg",1.957,1.561],["2027-01-24","Sparta Rotterdam","FC Groningen",1.487,2.52],["2027-01-24","AZ","FC Utrecht",2.687,1.458],["2027-01-29","FC Utrecht","SBV Excelsior",1.3,2.85],["2027-01-30","Sparta Rotterdam","Telstar 1963",1.417,1.593],["2027-01-30","ADO Den Haag","Go Ahead Eagles",1.36,2.551]]}},"Portugal":{"Primeira Liga":{"u":"2026-09-20","s":{"Rio Ave FC":[0.71,2.14],"Sporting Clube de Portugal":[2.43,1.14],"Sporting Clube de Braga":[1.17,0.83],"CS Marítimo":[1.14,1.71],"FC Famalicão":[1.29,1.0],"FC Alverca":[1.29,1.57],"CD Nacional":[1.0,2.14],"Vitória Guimarães":[0.71,1.14],"Académico de Viseu FC":[1.29,1.29],"CD Santa Clara":[1.57,0.57],"Gil Vicente FC":[0.83,0.83],"FC Arouca":[1.43,1.0],"Sport Lisboa e Benfica":[3.14,1.0],"GD Estoril Praia":[0.43,1.43],"FC Porto":[2.57,0.43],"Moreirense FC":[1.14,2.0],"CF Estrela da Amadora":[2.0,2.0],"Casa Pia AC":[0.43,2.29]},"l":[["2026-12-27","Vitória Guimarães","Rio Ave FC",1.225,1.049],["2026-12-27","Casa Pia AC","FC Famalicão",0.785,1.788],["2026-12-27","FC Porto","CD Nacional",2.339,0.826],["2026-12-27","CD Santa Clara","CF Estrela da Amadora",1.743,1.265],["2026-12-27","Moreirense FC","Académico de Viseu FC",1.147,1.714],["2026-12-27","Sport Lisboa e Benfica","Sporting Clube de Portugal",2.017,1.729],["2026-12-27","Gil Vicente FC","FC Arouca",0.924,1.223],["2026-12-27","CS Marítimo","Sporting Clube de Braga",1.043,1.457],["2026-12-27","GD Estoril Praia","FC Alverca",0.883,1.425],["2027-01-10","Sporting Clube de Braga","FC Porto",0.797,1.68],["2027-01-10","CF Estrela da Amadora","GD Estoril Praia",1.649,1.135],["2027-01-10","FC Famalicão","Vitória Guimarães",1.176,0.931],["2027-01-10","CD Nacional","Gil Vicente FC",0.963,1.461],["2027-01-10","Rio Ave FC","Moreirense FC",1.261,1.648],["2027-01-10","FC Arouca","Sport Lisboa e Benfica",1.261,1.992],["2027-01-10","FC Alverca","CS Marítimo",1.447,1.345],["2027-01-10","Académico de Viseu FC","Casa Pia AC",1.755,0.887],["2027-01-10","Sporting Clube de Portugal","CD Santa Clara",1.301,1.431],["2027-01-17","FC Famalicão","GD Estoril Praia",1.299,0.808],["2027-01-17","Sporting Clube de Portugal","CF Estrela da Amadora",2.179,1.622],["2027-01-17","Sporting Clube de Braga","Moreirense FC",1.454,1.14],["2027-01-17","Rio Ave FC","Gil Vicente FC",0.865,1.414],["2027-01-17","Casa Pia AC","CS Marítimo",1.003,1.725],["2027-01-17","CD Nacional","CD Santa Clara",0.86,1.942],["2027-01-17","FC Alverca","FC Porto",0.849,2.018],["2027-01-17","Académico de Viseu FC","Sport Lisboa e Benfica",1.212,2.122],["2027-01-17","FC Arouca","Vitória Guimarães",1.289,0.921],["2027-01-24","CF Estrela da Amadora","FC Alverca",1.648,1.706],["2027-01-24","Moreirense FC","FC Arouca",1.076,1.784],["2027-01-24","GD Estoril Praia","CD Nacional",1.098,1.291]]}}};
+let daftar=[], liga=null, xgm=null;
+function isi(el,teks,opsi){el.replaceChildren(new Option(teks,''),...opsi.map(o=>new Option(o[0],o[1])));el.disabled=!opsi.length;}
+function kosongkan(){xgm=null;$('f').reset();$('hasil').hidden=true;}
+isi($('neg'),'Pilih negara',Object.keys(DATA).map(n=>[n,n]));
+isi($('liga'),'Pilih liga',[]); isi($('laga'),'Pilih laga',[]);
+$('neg').onchange=()=>{minta++;kosongkan();$('info').textContent='';isi($('laga'),'Pilih laga',[]);
+  isi($('liga'),'Pilih liga',Object.keys(DATA[$('neg').value]||{}).map(n=>[n,n]));};
+Object.assign(DATA,{Thailand:{'Thai League 1':{u:'',s:{},l:[]}},Jepang:{'J1 League':{u:'',s:{},l:[]}},'Arab Saudi':{'Saudi Pro League':{u:'',s:{},l:[]}}});
+isi($('neg'),'Pilih negara',Object.keys(DATA).map(n=>[n,n]));
+const TH=[['2026-12-26','Buriram United','Bangkok United'],['2026-12-26','PT Prachuap','Ayutthaya United'],['2026-12-26','Port','Uthai Thani'],['2026-12-26','Chiangrai United','Rayong'],['2026-12-27','Chonburi','Sukhothai'],['2026-12-27','Ratchaburi','Rasisalai United'],['2026-12-27','Sisaket United','Pattani'],['2026-12-27','BG Pathum United','Lamphun Warriors'],['2026-12-30','Buriram United','BG Pathum United'],['2026-12-30','Chiangrai United','Port'],['2027-01-03','BG Pathum United','Ratchaburi'],['2027-01-06','Buriram United','PT Prachuap']];
+DATA.Thailand['Thai League 1'].l=TH;
+const KICK={};
+const jadwal=(tanggal,jam,laga)=>laga.forEach(([h,a])=>KICK[tanggal+'|'+h+'|'+a]=tanggal+'T'+jam+':00+07:00');
+jadwal('2026-12-26','15:30',[['Java United','Dewa United'],['Bali United','Persebaya Surabaya']]);
+jadwal('2026-12-26','19:00',[['Persijap Jepara','PSM Makassar'],['PSS Sleman','Persija Jakarta'],['Garudayaksa FC','Isenmulang Kalteng']]);
+jadwal('2026-12-27','15:30',[['Bhayangkara FC','Persik Kediri']]);
+jadwal('2026-12-27','19:00',[['Persib Bandung','PSIM Yogyakarta']]);
+jadwal('2026-12-28','15:30',[['Arema FC','Persita']]);
+jadwal('2026-12-28','19:00',[['Borneo FC','Madura United']]);
+jadwal('2026-12-26','18:00',[['Buriram United','Bangkok United']]);
+jadwal('2026-12-26','18:30',[['PT Prachuap','Ayutthaya United']]);
+jadwal('2026-12-27','18:00',[['Ratchaburi','Rasisalai United']]);
+jadwal('2026-12-27','18:30',[['Sisaket United','Pattani']]);
+const jam=m=>{const w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]];return w?new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada';};
+const HALAMAN={'Super League':'2026–27 Super League (Indonesia)','Thai League 1':'2026–27 Thai League 1','J1 League':'2026–27 J1 League','Saudi Pro League':'2026–27 Saudi Pro League'};
+const KODE={'Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
+let minta=0;
+const tgl=d=>new Date(d).toLocaleDateString('en-CA');
+async function ambil(kode){
+  const now=new Date(), th=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
+  const bulan=[...Array(12).keys()].map(i=>{const y=th+(i>5?1:0),m=(i+6)%12+1,mm=String(m).padStart(2,'0');return String(y)+mm;});
+  const hasil=await Promise.all(bulan.map(async r=>{
+    const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+kode+'/scoreboard?limit=500&dates='+r);
+    if(!res.ok) throw new Error(res.status);
+    return (await res.json()).events||[];
+  }));
+  const M=[];
+  hasil.flat().forEach(e=>{
+    const c=e.competitions[0].competitors, h=c.find(x=>x.homeAway==='home'), a=c.find(x=>x.homeAway==='away'), t=e.status.type;
+    const sp=x=>{const v=(x.statistics||[]).find(y=>y.name==='wonCorners');return v?+v.displayValue:null;};
+    M.push({ci:sp(h),cj:sp(a),d:e.date,h:h.team.displayName,a:a.team.displayName,i:+h.score,j:+a.score,selesai:t.completed,akan:t.state==='pre',live:t.state==='in',menit:e.status.displayClock||''});
+  });
+  return M.sort((x,y)=>x.d.localeCompare(y.d));
+}
+function susun(M){
+  const H=M.filter(m=>m.selesai), up=M.filter(m=>m.akan&&tgl(m.d)>=tgl(Date.now()));
+  if(H.length<30) return null;
+  const xg=rating(H);
+  const s={};
+  up.flatMap(m=>[m.h,m.a]).forEach(t=>{
+    const L=H.filter(m=>m.h===t||m.a===t).slice(-10);
+    if(L.length) s[t]=[0,1].map(k=>+(L.reduce((n,m)=>n+((m.h===t)===(k===0)?m.i:m.j),0)/L.length).toFixed(2));
+  });
+  return {H:H.map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,ci:m.ci,cj:m.cj})), live:M.filter(m=>m.live).map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,menit:m.menit})), u:tgl(H[H.length-1].d), s, l:up.map(m=>[tgl(m.d),m.h,m.a,...xg(m.h,m.a),m.d])};
+}
+// kekuatan serang/bertahan tiap tim, dihitung dari skor semua laga
+function rating(H){
+  const K=10, rata=k=>H.reduce((n,m)=>n+m[k],0)/H.length, mh=rata('i'), ma=rata('j');
+  let att={}, def={};
+  const A=t=>att[t]??1, D=t=>def[t]??1;
+  for(let n=0;n<8;n++){
+    const S={}, g=t=>S[t]||(S[t]=[K,K,K,K]);
+    H.forEach(m=>{const h=g(m.h),a=g(m.a);
+      h[0]+=m.i; h[1]+=mh*D(m.a); a[0]+=m.j; a[1]+=ma*D(m.h);
+      h[2]+=m.j; h[3]+=ma*A(m.a); a[2]+=m.i; a[3]+=mh*A(m.h);});
+    att={}; def={};
+    for(const t in S){att[t]=S[t][0]/S[t][1]; def[t]=S[t][2]/S[t][3];}
+  }
+  return (h,a)=>[mh*A(h)*D(a),ma*A(a)*D(h)];
+}
+// Liga Indonesia: tabel skor kandang-tandang di Wikipedia
+const WIKI='https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&redirects=1&origin=*&page='+'';
+const NAMA={'Arema':'Arema FC','Bali United':'Bali United','Bhayangkara Presisi':'Bhayangkara FC','Borneo Samarinda':'Borneo FC','Dewa United Banten':'Dewa United','Garudayaksa':'Garudayaksa FC','Isenmulang Kalteng':'Isenmulang Kalteng','Java United':'Java United','Madura United':'Madura United','Persebaya':'Persebaya Surabaya','Persib':'Persib Bandung','Persija':'Persija Jakarta','Persijap':'Persijap Jepara','Persik':'Persik Kediri','Persita':'Persita','PSIM':'PSIM Yogyakarta','PSM':'PSM Makassar','PSS':'PSS Sleman'};
+async function ambilWiki(simpanan,nama){
+  const res=await fetch(WIKI+encodeURIComponent(HALAMAN[nama]));
+  if(!res.ok) throw new Error(res.status);
+  const doc=new DOMParser().parseFromString((await res.json()).parse.text,'text/html');
+  const tabel=[...doc.querySelectorAll('table')].find(t=>/Home\s*\\\s*Away/.test(t.rows[0]?.textContent||''));
+  if(!tabel) throw new Error('tabel skor tidak ditemukan');
+  const baris=[...tabel.rows].slice(1).filter(r=>r.cells.length>1);
+  const tim=baris.map(r=>{const n=r.cells[0].textContent.replace(/\[.*?\]/g,'').trim();const k=Object.keys({...NAMA,Bhayangkara:1,Borneo:1,'Dewa United':1}).sort((a,b)=>b.length-a.length).find(k=>n.startsWith(k));
+    return NAMA[n]||NAMA[k]||({Bhayangkara:'Bhayangkara FC',Borneo:'Borneo FC','Dewa United':'Dewa United'})[k]||n;});
+  const H=[], sisa=[];
+  baris.forEach((r,i)=>tim.forEach((lawan,j)=>{
+    if(i===j) return;
+    const m=(r.cells[j+1]?.textContent||'').trim().match(/^(\d+)\s*[–-]\s*(\d+)/);
+    if(m) H.push({h:tim[i],a:lawan,i:+m[1],j:+m[2]}); else sisa.push([tim[i],lawan]);
+  }));
+  if(H.length<30) throw new Error('baru '+H.length+' skor terbaca');
+  const xg=rating(H), s={};
+  tim.forEach(t=>{
+    const L=H.filter(m=>m.h===t||m.a===t);
+    if(L.length) s[t]=[0,1].map(k=>+(L.reduce((n,m)=>n+((m.h===t)===(k===0)?m.i:m.j),0)/L.length).toFixed(2));
+  });
+  const belum=(h,a)=>sisa.some(x=>x[0]===h&&x[1]===a);
+  let l=simpanan.l.filter(m=>m[0]>=tgl(Date.now())&&!H.some(x=>x.h===m[1]&&x.a===m[2])).map(m=>[m[0],m[1],m[2],...xg(m[1],m[2])]);
+  if(!l.length) l=sisa.map(([h,a])=>['',h,a,...xg(h,a)]);
+  H.forEach(m=>{m.d=simpanan.l.find(x=>x[1]===m.h&&x[2]===m.a)?.[0]||'';});
+  return {n:H.length,s:{...simpanan.s,...s},l,H};
+}
+function tampil(sumber){
+  daftar=liga.l.filter(m=>m[0]===$('tanggal').value);
+  isi($('laga'),daftar.length?'Pilih laga':'Tidak ada laga pada tanggal ini',daftar.map((m,i)=>[jam(m)+' · '+m[1]+' vs '+m[2],i]));
+  $('info').textContent=sumber+(liga.n?' '+liga.n+' laga selesai terbaca.':' Hasil terakhir: '+liga.u+'.');
+  const t=$('tanggal').value;
+  if($('liga').value==='J1 League'&&!daftar.length&&t>'2026-12-19'&&t<'2027-02-13') $('info').textContent='J1 League sedang libur musim dingin. Lanjut lagi 13 Februari 2027.';
+}
+$('liga').onchange=async()=>{
+  const id=++minta, nama=$('liga').value; kosongkan(); isi($('laga'),'Pilih laga',[]);
+  const simpanan=(DATA[$('neg').value]||{})[nama];
+  if(!simpanan){$('info').textContent='';return;}
+  $('info').textContent='Mengambil data terbaru...';
+  let baru=null, sebab='';
+  if(HALAMAN[nama]&&nama!=='Super League'){
+    try{baru=susun(await ambil(KODE[nama]));}catch(e){console.warn(e);}
+    if(id!==minta) return;
+    if(baru){liga=baru;tampil('Data terbaru dari ESPN.');return;}
+  }
+  if(HALAMAN[nama]){
+    try{baru=await ambilWiki(simpanan,nama);}catch(e){sebab='Gagal membaca Wikipedia ('+e.message+').';}
+    if(id!==minta) return;
+    liga=baru||simpanan;
+    tampil(baru?'Data dari Wikipedia.':sebab+(simpanan.l.length?' Memakai data tersimpan.':''));
+    if(!baru&&!simpanan.l.length){isi($('laga'),'Data tidak tersedia',[]);$('info').textContent=sebab;}
+    return;
+  }
+  try{
+    const M=await ambil(KODE[nama]); baru=susun(M);
+    if(!baru) sebab='Data ESPN kurang: '+M.filter(m=>m.selesai).length+' hasil, '+M.filter(m=>m.akan).length+' jadwal.';
+  }catch(e){sebab='Koneksi ke ESPN gagal ('+e.message+').';}
+  if(id!==minta) return;
+  liga=baru||simpanan;
+  tampil(baru?'Data terbaru dari ESPN.':sebab+(simpanan.l.length?' Memakai data tersimpan.':''));
+};
+$('laga').onchange=()=>{
+  kosongkan(); if($('laga').value==='') return;
+  const m=daftar[$('laga').value];
+  if(!liga.s[m[1]]||!liga.s[m[2]]){$('info').textContent='Statistik laga ini belum bisa dimuat. Periksa internet, lalu pilih liga lagi.';return;}
+  xgm=m.length>3?[m[3],m[4]]:null;
+  $('na').value=m[1]; $('nb').value=m[2];
+  [$('ga').value,$('ka').value]=liga.s[m[1]]||['',''];
+  [$('gb').value,$('kb').value]=liga.s[m[2]]||['',''];
+  $('f').requestSubmit();
+};
+</script>
+<script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+let tawaran;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();tawaran=e;document.getElementById('pasang').hidden=false;});
+document.getElementById('pasang').onclick=async()=>{await tawaran.prompt();document.getElementById('pasang').hidden=true;};
+</script>
+<script>
+// negara tambahan (data dari ESPN)
+[['Belgia','Pro League','bel.1'],['Turki','Süper Lig','tur.1'],['Skotlandia','Premiership','sco.1'],['Yunani','Super League Yunani','gre.1'],['Australia','A-League','aus.1'],['Amerika Serikat','MLS','usa.1'],['Meksiko','Liga MX','mex.1'],['Argentina','Liga Profesional','arg.1'],['Brasil','Série A','bra.1'],['Tiongkok','Super League Tiongkok','chn.1'],['Malaysia','Super League Malaysia','mys.1']]
+.forEach(([negara,nama,kode])=>{DATA[negara]={[nama]:{u:'',s:{},l:[]}};KODE[nama]=kode;});
+
+// hanya tampilkan negara dan liga yang punya laga pada tanggal terpilih
+let pindaian=0, aktif=new Set();
+const ligaAktif=n=>Object.keys(DATA[n]||{}).filter(l=>aktif.has(l));
+async function pindai(){
+  const id=++pindaian, hari=$('tanggal').value, temu=new Set();
+  minta++; kosongkan(); isi($('liga'),'Pilih liga',[]); isi($('laga'),'Pilih laga',[]); isi($('neg'),'Mencari...',[]);
+  $('info').textContent='Mencari laga...';
+  const bulan=[...new Set([-1,0,1].map(n=>tgl(Date.parse(hari+'T12:00')+n*864e5).slice(0,7).replace('-','')))];
+  await Promise.all(Object.values(DATA).flatMap(Object.entries).map(async([nama,v])=>{
+    const tersimpan=v.l.some(m=>m[0]===hari);
+    if(nama==='Super League'){if(tersimpan) temu.add(nama);return;}
+    try{
+      const hasil=(await Promise.all(bulan.map(async b=>{
+        const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+KODE[nama]+'/scoreboard?limit=500&dates='+b);
+        if(!r.ok) throw new Error(r.status);
+        return (await r.json()).events||[];
+      }))).flat();
+      if((tersimpan&&!hasil.length)||hasil.some(e=>(e.status.type.state!=='post'||e.status.type.completed)&&tgl(e.date)===hari)) temu.add(nama);
+    }catch(e){if(tersimpan) temu.add(nama);}
+  }));
+  if(id!==pindaian) return;
+  const jumlah=Object.values(DATA).filter(v=>Object.keys(v).some(l=>temu.has(l))).length;
+  temu.add('J1 League'); // Jepang selalu tampil, walau sedang libur
+  aktif=temu;
+  const negara=Object.keys(DATA).filter(n=>ligaAktif(n).length);
+  isi($('neg'),negara.length?'Pilih negara':'Tidak ada laga',negara.map(n=>[n,n]));
+  $('info').textContent=jumlah?jumlah+' negara punya laga pada '+hari+'.':'Tidak ada laga yang ditemukan pada '+hari+'.';
+}
+$('neg').onchange=()=>{minta++;kosongkan();$('info').textContent='';isi($('laga'),'Pilih laga',[]);
+  isi($('liga'),'Pilih liga',ligaAktif($('neg').value).map(n=>[n,n]));};
+$('tanggal').value=tgl(Date.now());
+$('tanggal').min=(new Date(Date.now()).getFullYear()-(new Date(Date.now()).getMonth()<6?1:0))+'-07-01';
+$('tanggal').onchange=()=>{if(!$('tanggal').value) $('tanggal').value=tgl(Date.now());pindai();};
+pindai();
+</script>
+<script>
+// laga selesai: prediksi dihitung hanya dari skor sebelum hari laga
+const kotakFT=document.createElement('section'); kotakFT.id='ft'; kotakFT.hidden=true; $('f').before(kotakFT);
+function tebak(xa,xb){
+  const cek=(a,b)=>{const X=poisson(a),Y=poisson(b);let n=0,o=[0,0,0,0,0,0,0,0];
+    X.forEach((x,i)=>Y.forEach((y,j)=>{const q=x*y;n+=q;
+      [i>=j,i<=j,i!==j,i+j>1,i+j<4,i>j,i===j,i<j].forEach((v,k)=>{if(v)o[k]+=q;});}));
+    return o.map(v=>v/n);};
+  const u=[cek(xa,xb),cek(xa*.8,xb),cek(xa,xb*.8)], utama=u[0].slice(5);
+  const buruk=[0,1,2,3,4].map(k=>Math.min(...u.map(z=>z[k])));
+  return {yakin:Math.max(...utama)>=.55, t:utama.indexOf(Math.max(...utama)), k:buruk.indexOf(Math.max(...buruk))};
+}
+function daftarFT(){
+  const hari=$('tanggal').value, selesai=(liga&&liga.H||[]).filter(m=>m.d===hari);
+  kotakFT.replaceChildren(); kotakFT.hidden=!selesai.length;
+  if(!selesai.length) return;
+  const tambah=(tag,teks,induk=kotakFT)=>{const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e;};
+  tambah('h2','Sudah selesai (FT)');
+  const ringkas=tambah('p',''); let n=0, benar=[0,0];
+  selesai.forEach(m=>{
+    const kartu=tambah('article','');
+    tambah('b',m.h+' '+m.i+' - '+m.j+' '+m.a,kartu);
+    const lalu=liga.H.filter(x=>x.d<hari);
+    if(lalu.length<30){tambah('p','Data sebelum laga belum cukup untuk dinilai.',kartu);return;}
+    const [xa,xb]=rating(lalu)(m.h,m.a), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
+    tambah('p',yakin?'Direkomendasikan':'Dilewati (di bawah 55%)',kartu);
+    const kena=[[i>j,i===j,i<j][t], [i>=j,i<=j,i!==j,i+j>1,i+j<4][k]];
+    const nama=[[m.h+' menang','Seri',m.a+' menang'][t],
+      [m.h+' menang atau seri',m.a+' menang atau seri','Tidak seri','Total gol di atas 1,5','Total gol di bawah 3,5'][k]];
+    ['Utama','Aman'].forEach((label,x)=>(tambah('p',(kena[x]?'✓ ':'✗ ')+label+': '+nama[x]+(kena[x]?' (benar)':' (salah)'),kartu).className=kena[x]?'ya':'tidak'));
+    n++; benar=benar.map((v,x)=>v+kena[x]);
+    tambah('h4','Hasil analisa',kartu);
+    const A=poisson(xa),B=poisson(xb),P=[0,0,0],skor=[];let tot=0,over=0,btts=0;
+    A.forEach((x,u)=>B.forEach((y,v)=>{const q=x*y;tot+=q;P[u>v?0:u===v?1:2]+=q;if(u+v>2)over+=q;if(u&&v)btts+=q;skor.push([u,v,q]);}));
+    const pct=v=>Math.round(v/tot*100)+'%';
+    const baris=(ok,teks)=>{tambah('p',(ok?'✓ ':'✗ ')+teks,kartu).className=ok?'ya':'tidak';};
+    const h=i>j?0:i===j?1:2;
+    [m.h+' menang','Seri',m.a+' menang'].forEach((teks,x)=>{
+      // tanda hanya untuk hasil yang dipilih model dan hasil yang terjadi
+      if(x===t||x===h) baris(x===t&&x===h,teks+' '+pct(P[x])+(x===h?' (terjadi)':' (pilihan model)'));
+      else tambah('p','– '+teks+' '+pct(P[x]),kartu);});
+    [['Total gol di atas 2,5',over,i+j>2],['Kedua tim mencetak gol',btts,i>0&&j>0]].forEach(([teks,v,jadi])=>{
+      const ya=v/tot>=.5; baris(ya===jadi,teks+' '+pct(v)+': model '+(ya?'ya':'tidak')+', ternyata '+(jadi?'ya':'tidak'));});
+    
+    pasar(xa,xb,m.h,m.a,lalu).forEach(g=>{
+      tambah('h5',g.judul,kartu);
+      if(!g.opsi.length){tambah('p',g.kosong,kartu);return;}
+      // yang dinilai adalah pilihan model (peluang tertinggi)
+      const o=g.opsi.reduce((x,y)=>y.p>x.p?y:x), jadi=o.kena(m);
+      if(jadi===null){tambah('p','– '+o.teks+' '+Math.round(o.p*100)+'% (hasil tidak tersedia)',kartu);return;}
+      baris(jadi,o.teks+' '+Math.round(o.p*100)+'% · '+(o.p*100>=(g.gabungan?40:60)?'Layak':'Tidak layak'));
+    });
+  });
+  ringkas.textContent=n?'Prediksi utama benar '+benar[0]+' dari '+n+', prediksi aman '+benar[1]+' dari '+n+'.':'';
+}
+const tampilAsli=tampil; tampil=sumber=>{tampilAsli(sumber);daftarFT();};
+const kosongkanAsli=kosongkan; kosongkan=()=>{kosongkanAsli();kotakFT.hidden=true;};
+</script>
+<style>
+#ft{margin:14px 0;background:var(--card);border-radius:18px;padding:4px 16px 12px;animation:naik .35s both}
+#ft article{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px}
+#ft article p{margin:4px 0 0;font-size:.9rem}
+</style>
+<script>
+// laga yang sedang berlangsung
+const kotakLive=document.createElement('section'); kotakLive.id='live'; kotakLive.hidden=true; $('f').before(kotakLive);
+function daftarLive(){
+  const hari=$('tanggal').value;
+  let L=(liga&&liga.live||[]).filter(m=>m.d===hari);
+  // tanpa skor langsung: perkirakan dari jam kick-off tersimpan
+  if(liga&&!liga.live) L=(liga.l||[]).filter(m=>{const w=KICK[m[0]+'|'+m[1]+'|'+m[2]], lewat=Date.now()-Date.parse(w);return m[0]===hari&&lewat>=0&&lewat<2*36e5;}).map(m=>({h:m[1],a:m[2]}));
+  kotakLive.replaceChildren(); kotakLive.hidden=!L.length;
+  if(!L.length) return;
+  const tambah=(tag,teks,induk=kotakLive)=>{const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e;};
+  tambah('h2','Live');
+  L.forEach(m=>{
+    const kartu=tambah('article',''), ada=m.i!==undefined;
+    tambah('b',ada?m.h+' '+m.i+' - '+m.j+' '+m.a+' ('+m.menit+')':m.h+' vs '+m.a,kartu);
+    if(!ada){tambah('p','Diperkirakan sedang berlangsung. Skor langsung tidak tersedia.',kartu);return;}
+    const lalu=liga.H.filter(x=>x.d<hari);
+    if(lalu.length<30) return;
+    const {t,k}=tebak(...rating(lalu)(m.h,m.a));
+    tambah('p','Prediksi awal: '+[m.h+' menang','Seri',m.a+' menang'][t],kartu);
+    tambah('p','Aman: '+[m.h+' menang atau seri',m.a+' menang atau seri','Tidak seri','Total gol di atas 1,5','Total gol di bawah 3,5'][k],kartu);
+  });
+}
+const tampilFT=tampil; tampil=sumber=>{tampilFT(sumber);daftarLive();};
+const kosongkanFT=kosongkan; kosongkan=()=>{kosongkanFT();kotakLive.hidden=true;};
+// perbarui skor tiap 60 detik selama ada laga live
+setInterval(async()=>{
+  if(document.hidden||kotakLive.hidden||!liga||!liga.live) return;
+  const id=minta, nama=$('liga').value;
+  try{const baru=susun(await ambil(KODE[nama])); if(baru&&id===minta){liga=baru;daftarLive();daftarFT();}}catch(e){}
+},60000);
+</script>
+<style>
+#live{margin:14px 0;background:var(--card);border-radius:18px;padding:4px 16px 12px;box-shadow:inset 4px 0 #e5383b}
+#live article{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px}
+#live article p{margin:4px 0 0;font-size:.9rem}
+#ft h4{margin:10px 0 2px;font:700 .85rem var(--judul);text-transform:uppercase;color:var(--soft)}
+</style>
+<script>
+// pasar tambahan: handicap, sepak pojok, hasil + total
+function pasar(xa,xb,h,a,lalu){
+  const A=poisson(xa),B=poisson(xb);let tot=0;const S=[];
+  A.forEach((x,u)=>B.forEach((y,v)=>{tot+=x*y;S.push([u,v,x*y]);}));
+  const P=f=>S.reduce((n,[u,v,q])=>n+(f(u,v)?q:0),0)/tot;
+  const op=(teks,f)=>({teks,p:P(f),kena:m=>f(m.i,m.j)});
+  const rumah=xa>=xb, [fav,lawan]=rumah?[h,a]:[a,h], selisih=(u,v)=>rumah?u-v:v-u;
+  const hasil=[{judul:'Handicap 1,5',opsi:[op(fav+' (-1,5)',(u,v)=>selisih(u,v)>=2),op(lawan+' (+1,5)',(u,v)=>selisih(u,v)<2)]}];
+  const rata=tim=>{const L=(lalu||[]).filter(m=>(m.h===tim||m.a===tim)&&m.ci!=null&&m.cj!=null).slice(-10);
+    return L.length<3?null:[0,1].map(k=>L.reduce((n,m)=>n+((m.h===tim)===(k===0)?m.ci:m.cj),0)/L.length);};
+  const x=rata(h),y=rata(a);let pojok=[],judul='Tendangan sudut';
+  if(x&&y){
+    const total=(x[0]+y[1])/2+(y[0]+x[1])/2;let q=Math.exp(-total),bawah=q;
+    for(let k=1;k<=9;k++){q*=total/k;bawah+=q;}
+    const c=m=>m.ci==null||m.cj==null?null:m.ci+m.cj;
+    judul+=' (perkiraan '+total.toFixed(1)+')';
+    pojok=[{teks:'Di atas 9,5',p:1-bawah,kena:m=>c(m)===null?null:c(m)>9},{teks:'Di bawah 9,5',p:bawah,kena:m=>c(m)===null?null:c(m)<10}];
+  }
+  hasil.push({judul,opsi:pojok,kosong:'Data sepak pojok tidak tersedia.'});
+  [['1',h,(u,v)=>u>v],['2',a,(u,v)=>v>u]].forEach(([no,tim,menang])=>hasil.push({judul:no+', hasil + total ('+tim+' menang)',gabungan:true,
+    opsi:[op('Menang dan total di atas 2,5',(u,v)=>menang(u,v)&&u+v>2),op('Menang dan total di bawah 2,5',(u,v)=>menang(u,v)&&u+v<3)]}));
+  return hasil;
+}
+$('f').addEventListener('submit',()=>{
+  const h=$('na').value,a=$('nb').value;if(!h||!a) return;
+  const [xa,xb]=xgm||[(+$('ga').value + +$('kb').value)/2,(+$('gb').value + +$('ka').value)/2];
+  const H=$('hasil'), akhir=H.querySelector('small');
+  const label=(r,teks,ok)=>{const e=document.createElement('em');e.textContent=teks;e.className=ok?'ya':'tidak';r.append(e);};
+  const nilai=(ok,min)=>(ok?'Layak':'Tidak layak')+' (min. '+min+'%)';
+  // baris yang sudah ada: 0-2 hasil akhir, 3-4 pasar ya/tidak, sisanya skor
+  H.querySelectorAll('.row').forEach((r,n)=>{
+    const v=parseFloat(r.querySelector('b').textContent);
+    if(n<3) label(r,nilai(v>=55,55),v>=55);
+    else if(n<5){const ok=Math.max(v,100-v)>=60;label(r,nilai(ok,60)+(ok?', pilih '+(v>=50?'Ya':'Tidak'):''),ok);}
+  });
+  pasar(xa,xb,h,a,(liga&&liga.H||[]).filter(m=>m.d<$('tanggal').value)).forEach(g=>{
+    const judul=document.createElement('h4');judul.textContent=g.judul;H.insertBefore(judul,akhir);
+    if(!g.opsi.length){const e=document.createElement('p');e.textContent=g.kosong;H.insertBefore(e,akhir);}
+    const min=g.gabungan?40:60;
+    g.opsi.forEach(o=>{const r=baris(o.teks,o.p);label(r,nilai(o.p*100>=min,min),o.p*100>=min);H.insertBefore(r,akhir);});
+  });
+});
+</script>
+<style>
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+#home,#fav,#bintang{display:none}
+body[data-tab=home] #home,body[data-tab=fav] #fav{display:block;padding:16px}
+body:not([data-tab=prediksi]) main>:is(.pilih,#ft,#live,#f,#hasil){display:none}
+body[data-tab=prediksi] #bintang:not([hidden]){display:block}
+.kartu{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.kartu h2{margin:0 0 4px;font:700 1.15rem var(--judul);text-transform:uppercase}
+.tbl{font:600 .95rem inherit;font-family:inherit;padding:11px 14px;border-radius:8px;border:1px solid var(--a);background:var(--card);color:var(--a);cursor:pointer}
+#bintang{width:calc(100% - 32px);margin:12px 16px 0}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{border:0;background:none;color:var(--soft);font:600 .8rem Barlow,sans-serif;padding:8px 0 10px}
+#nav button span{display:block;font-size:1.35rem;line-height:1.3}
+#nav button[aria-current]{color:var(--a)}
+body:has(#nl-badge-frame) #nav{bottom:60px}
+</style>
+<nav id="nav">
+<button type="button" data-ke="home"><span>⌂</span>Home</button>
+<button type="button" data-ke="prediksi"><span>◎</span>Prediksi</button>
+<button type="button" data-ke="fav"><span>★</span>Favorit</button>
+</nav>
+<script>
+const KUNCI='analisa-favorit';
+let favorit=[];
+try{favorit=JSON.parse(localStorage.getItem(KUNCI))||[];}catch(e){}
+const simpanFav=()=>{try{localStorage.setItem(KUNCI,JSON.stringify(favorit));}catch(e){}};
+function buka(tab){
+  document.body.dataset.tab=tab;
+  document.querySelectorAll('#nav button').forEach(b=>b.dataset.ke===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  if(tab==='fav') daftarFav();
+  scrollTo(0,0);
+}
+document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>buka(b.dataset.ke));
+const pilihan=()=>({tanggal:$('tanggal').value,negara:$('neg').value,liga:$('liga').value,h:$('na').value,a:$('nb').value});
+const sama=(x,y)=>x.tanggal===y.tanggal&&x.liga===y.liga&&x.h===y.h&&x.a===y.a;
+const bintang=$('bintang');
+function cekBintang(){
+  bintang.hidden=$('hasil').hidden;
+  bintang.textContent=favorit.some(f=>sama(f,pilihan()))?'★ Tersimpan di favorit (ketuk untuk hapus)':'☆ Simpan ke favorit';
+}
+new MutationObserver(cekBintang).observe($('hasil'),{attributes:true,childList:true});
+bintang.onclick=()=>{
+  const p=pilihan(), i=favorit.findIndex(f=>sama(f,p));
+  const m=daftar[$('laga').value];
+  if(m) p.w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||'';
+  i<0?favorit.push(p):favorit.splice(i,1);
+  simpanFav(); cekBintang();
+};
+function daftarFav(){
+  const kotak=$('fav'); kotak.replaceChildren();
+  const tambah=(tag,teks,induk=kotak,kelas='')=>{const e=document.createElement(tag);e.textContent=teks;e.className=kelas;induk.append(e);return e;};
+  if(!favorit.length){tambah('p','Belum ada favorit. Pilih laga di menu Prediksi, lalu ketuk "Simpan ke favorit".',kotak,'kartu');return;}
+  // urut tanggal lalu jam kick-off; yang belum ada jamnya di akhir tanggal itu
+  const urut=f=>f.w?Date.parse(f.w):Infinity;
+  favorit.sort((x,y)=>x.tanggal.localeCompare(y.tanggal)||(urut(x)===urut(y)?0:urut(x)-urut(y)));
+  favorit.forEach((f,i)=>{
+    const k=tambah('article','',kotak,'kartu');
+    tambah('h2',f.h+' vs '+f.a,k); tambah('p',f.negara+' · '+f.liga+' · '+f.tanggal+' · '+(f.w?new Date(f.w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada'),k);
+    tambah('button','Lihat prediksi',k,'tbl').onclick=()=>bukaFav(f);
+    k.append(' ');
+    tambah('button','Hapus',k,'tbl').onclick=()=>{favorit.splice(i,1);simpanFav();daftarFav();cekBintang();};
+  });
+}
+async function bukaFav(f){
+  buka('prediksi');
+  $('tanggal').value=f.tanggal; await pindai();
+  if($('tanggal').value!==f.tanggal) return;
+  $('neg').value=f.negara; $('neg').onchange();
+  $('liga').value=f.liga; await $('liga').onchange();
+  const i=daftar.findIndex(m=>m[1]===f.h&&m[2]===f.a);
+  if(i<0){$('info').textContent='Laga ini tidak ada di daftar jadwal lagi (mungkin sudah dimulai atau selesai).';return;}
+  $('laga').value=i; $('laga').onchange();
+}
+buka('home');
+</script>
+</body>
+</html>
