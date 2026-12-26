@@ -453,18 +453,19 @@ function evaluasi(H,tgl){
       const [a,b]=(model[m.d]||(model[m.d]=rating(lalu,H.uji&&H.uji.lanjut)))(m.h,m.a,m.d);
       if(!isFinite(a+b)) return;
       const f=faktor(s);
-      R.push({d:m.d,i:m.i,j:m.j,a,b,ka:a*f[0],kb:b*f[1]});
+      R.push({d:m.d,th:m.h,ta:m.a,ci:m.ci,cj:m.cj,i:m.i,j:m.j,a,b,ka:a*f[0],kb:b*f[1]});
       S=[S[0]+m.i,S[1]+a,S[2]+m.j,S[3]+b];
     });
     EVAL.set(H,R);
   }
   const L=R.filter(r=>r.d<tgl), S=[0,0,0,0], nilai=[0,0], benar=[[0,0],[0,0]], riwayat=[[],[]];
-  L.forEach(r=>{
+  L.forEach((r,n)=>{
     S[0]+=r.i;S[1]+=r.a;S[2]+=r.j;S[3]+=r.b;
     [[r.a,r.b],[r.ka,r.kb]].forEach(([a,b],v)=>{
       nilai[v]+=r.i*Math.log(a||1e-6)-a+r.j*Math.log(b||1e-6)-b;
-      const {t,k,p,q}=tebak(a,b),{i,j}=r, ku=kenaU(i,j)[t], ka=kenaA(i,j)[k];
-      benar[v][0]+=ku; benar[v][1]+=ka; riwayat[v].push([[p,ku],[q,ka]]);
+      pilih(a,b,r.th,r.ta,H.filter(x=>x.d<r.d),r).forEach((o,x)=>{
+        const hit=o.kena(r); benar[v][x]+=hit; (riwayat[v][n]||(riwayat[v][n]=[]))[x]=[o.p,hit];
+      });
     });
   });
   // koreksi dipakai hanya kalau di laga lalu terbukti lebih dekat dengan gol asli
@@ -477,6 +478,22 @@ function koreksi(x){
   if(!xgm||!liga||!liga.H) return x;
   const {f}=evaluasi(liga.H,$('tanggal').value); return [x[0]*f[0],x[1]*f[1]];
 }
+function pilih(xa,xb,h,a,lalu,m){
+  const X=poisson(xa),Y=poisson(xb);let n=0;const S=[];
+  X.forEach((x,i)=>Y.forEach((y,j)=>{n+=x*y;S.push([i,j,x*y]);}));
+  const op=(kat,teks,f)=>({kat,teks,p:S.reduce((t,[i,j,q])=>t+(f(i,j)?q:0),0)/n,kena:m=>f(m.i,m.j)});
+  const semua=[op('1x2',h+' menang',(i,j)=>i>j),op('1x2','Seri',(i,j)=>i===j),op('1x2',a+' menang',(i,j)=>i<j),
+    op('total','Total gol di atas 2,5',(i,j)=>i+j>2),op('total','Total gol di bawah 2,5',(i,j)=>i+j<3),
+    op('btts','Kedua tim mencetak gol',(i,j)=>i>0&&j>0),op('btts','Tidak kedua tim mencetak gol',(i,j)=>!(i>0&&j>0))];
+  pasar(xa,xb,h,a,lalu).forEach(g=>g.opsi.forEach(o=>{
+    const tim=g.gabungan&&g.judul.match(/\((.*) menang\)/)[1];
+    semua.push({kat:g.gabungan?'gabungan':g.judul,p:o.p,kena:o.kena,
+      teks:tim?o.teks.replace('Menang',tim+' menang'):g.judul.startsWith('Tendangan')?'Sepak pojok '+o.teks.toLowerCase():'Handicap '+o.teks});
+  }));
+  const urut=semua.filter(o=>!m||o.kena(m)!==null).sort((x,y)=>y.p-x.p);
+  return [urut[0],urut.find(o=>o.kat!==urut[0].kat)];
+}
+const angka=v=>(v*100).toFixed(1).replace('.',',')+'%';
 function daftarFT(){
   const hari=$('tanggal').value, selesai=(liga&&liga.H||[]).filter(m=>m.d===hari);
   kotakFT.replaceChildren(); kotakFT.hidden=!selesai.length;
@@ -490,12 +507,10 @@ function daftarFT(){
     const lalu=liga.H.filter(x=>x.d<hari);
     if(lalu.length<30){tambah('p','Data sebelum laga belum cukup untuk dinilai.',kartu);return;}
     const f=evaluasi(liga.H,hari).f, [xa,xb]=rating(lalu,liga.H.uji&&liga.H.uji.lanjut)(m.h,m.a,m.d).map((v,n)=>v*f[n]), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
-    const c=tebak(xa,xb), ok=[c.p>=MIN[0],c.q>=MIN[1]];
-    const kena=[kenaU(i,j)[t],kenaA(i,j)[k]], nama=[namaU(m.h,m.a)[t],namaA(m.h,m.a)[k]];
-    ['Utama','Aman'].forEach((label,x)=>{
-      if(!ok[x]){tambah('p',label+': dilewati (di bawah '+MIN[x]*100+'%)',kartu);return;}
-      tambah('p',(kena[x]?'✓ ':'✗ ')+label+': '+nama[x]+(kena[x]?' (benar)':' (salah)'),kartu).className=kena[x]?'ya':'tidak';
-      n[x]++; benar[x]+=kena[x];
+    pilih(xa,xb,m.h,m.a,lalu,m).forEach((o,x)=>{
+      const kena=o.kena(m);
+      tambah('p',(kena?'✓ ':'✗ ')+['Utama','Aman'][x]+': '+o.teks+' '+angka(o.p)+(kena?' (benar)':' (salah)'),kartu).className=kena?'ya':'tidak';
+      n[x]++; benar[x]+=kena;
     });
     tambah('h4','Hasil analisa',kartu);
     const A=poisson(xa),B=poisson(xb),P=[0,0,0],skor=[];let tot=0,over=0,btts=0;
@@ -519,7 +534,7 @@ function daftarFT(){
       baris(jadi,o.teks+' '+Math.round(o.p*100)+'% · '+(o.p*100>=(g.gabungan?40:60)?'Layak':'Tidak layak'));
     });
   });
-  ringkas.textContent='Yang layak: utama benar '+benar[0]+' dari '+n[0]+', aman benar '+benar[1]+' dari '+n[1]+'.';
+  ringkas.textContent='Utama benar '+benar[0]+' dari '+n[0]+', aman benar '+benar[1]+' dari '+n[1]+'.';
 }
 const tampilAsli=tampil; tampil=sumber=>{tampilAsli(sumber);daftarFT();};
 const kosongkanAsli=kosongkan; kosongkan=()=>{kosongkanAsli();kotakFT.hidden=true;};
@@ -759,5 +774,25 @@ daftarFT=()=>{
 };
 </script>
 <style>header{position:sticky;top:0;z-index:6}</style>
+<script>
+$('f').addEventListener('submit',()=>{
+  const h=$('na').value,a=$('nb').value,H=$('hasil'),kotak=H.querySelector('.prediksi');
+  if(!h||!a||!kotak) return;
+  const [xa,xb]=koreksi(xgm||[(+$('ga').value + +$('kb').value)/2,(+$('gb').value + +$('ka').value)/2]);
+  const data=xgm&&liga&&liga.H?liga.H:null, tgl=$('tanggal').value;
+  const riwayat=data?evaluasi(data,tgl).riwayat:[];
+  kotak.replaceChildren();
+  pilih(xa,xb,h,a,(data||[]).filter(m=>m.d<tgl)).forEach((o,x)=>{
+    const judul=document.createElement('h3'), isi=document.createElement('p');
+    judul.textContent=['Pilihan utama','Pilihan aman'][x]+': '+o.teks;
+    const mirip=riwayat.map(r=>r[x]).filter(r=>Math.abs(r[0]-o.p)<=.05);
+    isi.textContent='Peluang '+angka(o.p)+(o.p<.55?' (rendah, sebaiknya dilewati). ':'. ')+(mirip.length>=10?
+      'Di laga lalu, peluang setara kena '+Math.round(mirip.filter(r=>r[1]).length/mirip.length*100)+'% dari '+mirip.length+' laga.':'Belum cukup laga setara untuk membuktikan angka ini.');
+    kotak.append(judul,isi);
+  });
+  const w=document.createTreeWalker(H,NodeFilter.SHOW_TEXT);
+  while(w.nextNode()) w.currentNode.nodeValue=w.currentNode.nodeValue.replace(/(\d)\.(\d)/g,'$1,$2');
+});
+</script>
 </body>
 </html>
