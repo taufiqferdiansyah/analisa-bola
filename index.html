@@ -173,7 +173,7 @@ function baris(nama,v){
 }
 $('f').onsubmit = e => {
   e.preventDefault();
-  const [xa,xb]=xgm||[(+$('ga').value + +$('kb').value)/2, (+$('gb').value + +$('ka').value)/2];
+  const [xa,xb]=koreksi(xgm||[(+$('ga').value + +$('kb').value)/2, (+$('gb').value + +$('ka').value)/2]);
   const A=poisson(xa), B=poisson(xb);
   let win=0,draw=0,lose=0,over=0,btts=0,total=0,skor=[];
   A.forEach((pa,i)=>B.forEach((pb,j)=>{
@@ -416,6 +416,44 @@ function tebak(xa,xb){
   const buruk=[0,1,2,3,4].map(k=>Math.min(...u.map(z=>z[k])));
   return {yakin:Math.max(...utama)>=.55, t:utama.indexOf(Math.max(...utama)), k:buruk.indexOf(Math.max(...buruk))};
 }
+// Evaluasi: tiap laga selesai ditebak ulang hanya dari data sebelum hari laga itu
+const EVAL=new WeakMap();
+function evaluasi(H,tgl){
+  let R=EVAL.get(H);
+  if(!R){
+    R=[]; const model={};
+    const urut=[...H].sort((x,y)=>x.d.localeCompare(y.d));
+    let S=[0,0,0,0], hari='', s=S.slice();
+    urut.forEach(m=>{
+      if(m.d!==hari){hari=m.d;s=S.slice();} // koreksi hanya dari hari-hari sebelumnya
+      const lalu=urut.filter(x=>x.d<m.d); if(lalu.length<30) return;
+      const [a,b]=(model[m.d]||(model[m.d]=rating(lalu)))(m.h,m.a);
+      if(!isFinite(a+b)) return;
+      const f=faktor(s);
+      R.push({d:m.d,i:m.i,j:m.j,a,b,ka:a*f[0],kb:b*f[1]});
+      S=[S[0]+m.i,S[1]+a,S[2]+m.j,S[3]+b];
+    });
+    EVAL.set(H,R);
+  }
+  const L=R.filter(r=>r.d<tgl), S=[0,0,0,0], nilai=[0,0], benar=[[0,0],[0,0]];
+  L.forEach(r=>{
+    S[0]+=r.i;S[1]+=r.a;S[2]+=r.j;S[3]+=r.b;
+    [[r.a,r.b],[r.ka,r.kb]].forEach(([a,b],v)=>{
+      nilai[v]+=r.i*Math.log(a||1e-6)-a+r.j*Math.log(b||1e-6)-b;
+      const {t,k}=tebak(a,b),{i,j}=r;
+      benar[v][0]+=[i>j,i===j,i<j][t]; benar[v][1]+=[i>=j,i<=j,i!==j,i+j>1,i+j<4][k];
+    });
+  });
+  // koreksi dipakai hanya kalau di laga lalu terbukti lebih dekat dengan gol asli
+  const pakai=L.length>=20&&nilai[1]>nilai[0];
+  return {n:L.length,pakai,benar,f:pakai?faktor(S):[1,1]};
+}
+// faktor = gol asli / perkiraan, diredam dan dibatasi 0,85 - 1,15
+function faktor(S){return [0,2].map(k=>Math.min(1.15,Math.max(.85,(S[k]+30)/(S[k+1]+30))));}
+function koreksi(x){
+  if(!xgm||!liga||!liga.H) return x;
+  const {f}=evaluasi(liga.H,$('tanggal').value); return [x[0]*f[0],x[1]*f[1]];
+}
 function daftarFT(){
   const hari=$('tanggal').value, selesai=(liga&&liga.H||[]).filter(m=>m.d===hari);
   kotakFT.replaceChildren(); kotakFT.hidden=!selesai.length;
@@ -428,7 +466,7 @@ function daftarFT(){
     tambah('b',m.h+' '+m.i+' - '+m.j+' '+m.a,kartu);
     const lalu=liga.H.filter(x=>x.d<hari);
     if(lalu.length<30){tambah('p','Data sebelum laga belum cukup untuk dinilai.',kartu);return;}
-    const [xa,xb]=rating(lalu)(m.h,m.a), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
+    const f=evaluasi(liga.H,hari).f, [xa,xb]=rating(lalu)(m.h,m.a).map((v,n)=>v*f[n]), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
     tambah('p',yakin?'Direkomendasikan':'Dilewati (di bawah 55%)',kartu);
     const kena=[[i>j,i===j,i<j][t], [i>=j,i<=j,i!==j,i+j>1,i+j<4][k]];
     const nama=[[m.h+' menang','Seri',m.a+' menang'][t],
@@ -530,8 +568,22 @@ function pasar(xa,xb,h,a,lalu){
   return hasil;
 }
 $('f').addEventListener('submit',()=>{
+  if(!xgm||!liga||!liga.H) return;
+  const e=evaluasi(liga.H,$('tanggal').value), box=document.createElement('div');
+  const tulis=(tag,teks)=>{const x=document.createElement(tag);x.textContent=teks;box.append(x);};
+  const persen=v=>Math.round(v/e.n*100)+'%';
+  tulis('h4','Evaluasi dari laga sebelumnya');
+  if(!e.n) tulis('p','Belum cukup laga selesai untuk dievaluasi.');
+  else{
+    tulis('p',e.n+' laga diuji. Tanpa koreksi: utama benar '+persen(e.benar[0][0])+', aman '+persen(e.benar[0][1])+'.');
+    tulis('p','Dengan koreksi: utama benar '+persen(e.benar[1][0])+', aman '+persen(e.benar[1][1])+'.');
+    tulis('p',e.pakai?'Koreksi dipakai: gol tuan rumah ×'+e.f[0].toFixed(2)+', tamu ×'+e.f[1].toFixed(2)+'.':'Koreksi tidak dipakai karena belum terbukti lebih akurat.');
+  }
+  $('hasil').insertBefore(box,$('hasil').querySelector('small'));
+});
+$('f').addEventListener('submit',()=>{
   const h=$('na').value,a=$('nb').value;if(!h||!a) return;
-  const [xa,xb]=xgm||[(+$('ga').value + +$('kb').value)/2,(+$('gb').value + +$('ka').value)/2];
+  const [xa,xb]=koreksi(xgm||[(+$('ga').value + +$('kb').value)/2,(+$('gb').value + +$('ka').value)/2]);
   const H=$('hasil'), akhir=H.querySelector('small');
   const label=(r,teks,ok)=>{const e=document.createElement('em');e.textContent=teks;e.className=ok?'ya':'tidak';r.append(e);};
   const nilai=(ok,min)=>(ok?'Layak':'Tidak layak')+' (min. '+min+'%)';
