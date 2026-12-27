@@ -155,7 +155,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <section id="home">
 <div class="kartu"><h2>Tentang aplikasi</h2><p>Analisa Bola memperkirakan peluang hasil laga dari statistik gol dengan model Poisson.</p></div>
 <div class="kartu"><h2>Cara pakai</h2><p>Buka menu Prediksi, pilih tanggal, negara, liga, lalu laga. Laga bisa disimpan ke Favorit.</p></div>
-<div class="kartu"><h2>Sumber data</h2><p>ESPN, Wikipedia, dan data tersimpan di aplikasi.</p></div>
+<div class="kartu"><h2>Sumber data</h2><p>ESPN (musim lalu dan musim ini), Wikipedia, openfootball, dan data tersimpan di aplikasi.</p></div>
 <div class="kartu"><h2>Catatan</h2><p>Hasilnya perkiraan statistik, bukan jaminan.</p></div>
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
@@ -235,14 +235,27 @@ const HALAMAN={'Super League':'2026–27 Super League (Indonesia)','Thai League 
 const KODE={'Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
 let minta=0;
 const tgl=d=>new Date(d).toLocaleDateString('en-CA');
+const SIMPANAN_BULAN=new Map();
+async function ambilBulan(kode,r){
+  const kunci=kode+r;
+  if(SIMPANAN_BULAN.has(kunci)) return SIMPANAN_BULAN.get(kunci);
+  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+kode+'/scoreboard?limit=500&dates='+r);
+  if(!res.ok) throw new Error(res.status);
+  const ev=(await res.json()).events||[];
+  // bulan yang sudah lama lewat tidak berubah lagi, cukup diambil sekali
+  if(r<tgl(Date.now()-45*864e5).slice(0,7).replace('-','')) SIMPANAN_BULAN.set(kunci,ev);
+  return ev;
+}
 async function ambil(kode){
   const now=new Date(), th=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
-  const bulan=[...Array(12).keys()].map(i=>{const y=th+(i>5?1:0),m=(i+6)%12+1,mm=String(m).padStart(2,'0');return String(y)+mm;});
-  const hasil=await Promise.all(bulan.map(async r=>{
-    const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+kode+'/scoreboard?limit=500&dates='+r);
-    if(!res.ok) throw new Error(res.status);
-    return (await res.json()).events||[];
-  }));
+  // musim lalu + musim ini (24 bulan)
+  const bulan=[...Array(24).keys()].map(i=>{const x=new Date(th-1,6+i,1);return String(x.getFullYear())+String(x.getMonth()+1).padStart(2,'0');});
+  const kini=tgl(Date.now()).slice(0,7).replace('-','');
+  const cek=await Promise.allSettled(bulan.map(r=>ambilBulan(kode,r)));
+  // bulan lama boleh gagal, bulan berjalan tidak
+  const gagal=cek.find((x,i)=>x.status==='rejected'&&bulan[i]===kini);
+  if(gagal) throw gagal.reason;
+  const hasil=cek.map(x=>x.value||[]);
   const M=[];
   hasil.flat().forEach(e=>{
     const c=e.competitions[0].competitors, h=c.find(x=>x.homeAway==='home'), a=c.find(x=>x.homeAway==='away'), t=e.status.type;
@@ -262,11 +275,24 @@ function susun(M){
   });
   return {H:Object.assign(H.map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,ci:m.ci,cj:m.cj})),{uji:U}), live:M.filter(m=>m.live).map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,menit:m.menit})), u:tgl(H[H.length-1].d), s, l:up.map(m=>[tgl(m.d),m.h,m.a,...xg(m.h,m.a,m.d),m.d])};
 }
+// sumber cadangan: openfootball (GitHub), gratis tanpa kunci
+const OF={'Premier League':'en.1','Championship':'en.2','La Liga':'es.1','Serie A':'it.1','Bundesliga':'de.1','Ligue 1':'fr.1','Eredivisie':'nl.1','Primeira Liga':'pt.1'};
+async function ambilOF(nama){
+  const now=new Date(), th=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
+  const file=await Promise.all([th-1,th].map(async y=>{
+    const res=await fetch('https://raw.githubusercontent.com/openfootball/football.json/master/'+y+'-'+String(y+1).slice(2)+'/'+OF[nama]+'.json');
+    if(!res.ok) throw new Error(res.status);
+    return (await res.json()).matches||[];
+  }));
+  return file.flat().map(m=>{const ft=m.score&&m.score.ft;
+    return {d:m.date+'T12:00:00',h:m.team1,a:m.team2,i:ft?ft[0]:0,j:ft?ft[1]:0,selesai:!!ft,akan:!ft,live:false,menit:'',ci:null,cj:null};
+  }).sort((x,y)=>x.d.localeCompare(y.d));
+}
 // kekuatan serang/bertahan tiap tim, dihitung dari skor semua laga
 function rating(H,lanjut){
   // model lanjutan: bobot laga terbaru (paruh 180 hari), kandang/tandang per tim, jeda istirahat
   const akhir=Math.max(...H.map(m=>Date.parse(m.d)||0));
-  const W=m=>lanjut?Math.pow(.5,(akhir-Date.parse(m.d))/15552e6)||1:1;
+  const W=m=>Math.pow(.5,(akhir-Date.parse(m.d))/(lanjut?15552e6:31536e6))||1;
   const K=10, rata=k=>H.reduce((n,m)=>n+W(m)*m[k],0)/H.reduce((n,m)=>n+W(m),0), mh=rata('i'), ma=rata('j');
   let att={}, def={};
   const A=t=>att[t]??1, D=t=>def[t]??1;
@@ -346,10 +372,11 @@ $('liga').onchange=async()=>{
   if(!simpanan){$('info').textContent='';return;}
   $('info').textContent='Mengambil data terbaru...';
   let baru=null, sebab='';
-  if(HALAMAN[nama]&&nama!=='Super League'){
+  if(HALAMAN[nama]){
     try{baru=susun(await ambil(KODE[nama]));}catch(e){console.warn(e);}
     if(id!==minta) return;
-    if(baru){liga=baru;tampil('Data terbaru dari ESPN.');return;}
+    if(baru&&baru.l.length){liga=baru;tampil('Data terbaru dari ESPN.');return;}
+    baru=null;
   }
   if(HALAMAN[nama]){
     try{baru=await ambilWiki(simpanan,nama);}catch(e){sebab='Gagal membaca Wikipedia ('+e.message+').';}
@@ -363,9 +390,13 @@ $('liga').onchange=async()=>{
     const M=await ambil(KODE[nama]); baru=susun(M);
     if(!baru) sebab='Data ESPN kurang: '+M.filter(m=>m.selesai).length+' hasil, '+M.filter(m=>m.akan).length+' jadwal.';
   }catch(e){sebab='Koneksi ke ESPN gagal ('+e.message+').';}
+  let sumber='Data terbaru dari ESPN.';
+  if(!baru&&OF[nama]){
+    try{baru=susun(await ambilOF(nama));if(baru){baru.l=baru.l.map(x=>x.slice(0,5));sumber='Data cadangan dari openfootball (bisa terlambat diperbarui).';}}catch(e){console.warn(e);}
+  }
   if(id!==minta) return;
   liga=baru||simpanan;
-  tampil(baru?'Data terbaru dari ESPN.':sebab+(simpanan.l.length?' Memakai data tersimpan.':''));
+  tampil(baru?sumber:sebab+(simpanan.l.length?' Memakai data tersimpan.':''));
 };
 $('laga').onchange=()=>{
   kosongkan(); if($('laga').value==='') return;
@@ -399,7 +430,7 @@ async function pindai(){
   const bulan=[...new Set([-1,0,1].map(n=>tgl(Date.parse(hari+'T12:00')+n*864e5).slice(0,7).replace('-','')))];
   await Promise.all(Object.values(DATA).flatMap(Object.entries).map(async([nama,v])=>{
     const tersimpan=v.l.some(m=>m[0]===hari);
-    if(nama==='Super League'){if(tersimpan) temu.add(nama);return;}
+    if(nama==='Super League'&&tersimpan){temu.add(nama);return;}
     try{
       const hasil=(await Promise.all(bulan.map(async b=>{
         const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+KODE[nama]+'/scoreboard?limit=500&dates='+b);
@@ -407,7 +438,10 @@ async function pindai(){
         return (await r.json()).events||[];
       }))).flat();
       if((tersimpan&&!hasil.length)||hasil.some(e=>(e.status.type.state!=='post'||e.status.type.completed)&&tgl(e.date)===hari)) temu.add(nama);
-    }catch(e){if(tersimpan) temu.add(nama);}
+    }catch(e){
+      if(tersimpan) temu.add(nama);
+      else if(OF[nama]) try{if((await ambilOF(nama)).some(m=>m.d.slice(0,10)===hari)) temu.add(nama);}catch(x){}
+    }
   }));
   if(id!==pindaian) return;
   const jumlah=Object.values(DATA).filter(v=>Object.keys(v).some(l=>temu.has(l))).length;
@@ -802,7 +836,7 @@ $('f').addEventListener('submit',()=>{
 // uji akurasi: tebak ulang semua laga selesai di tiap liga ESPN
 (()=>{
   const kartu=document.createElement('div'); kartu.className='kartu';
-  kartu.innerHTML='<h2>Tingkat keberhasilan</h2><p>Diuji pada laga yang sudah selesai musim ini.</p><div></div><button type="button" class="tbl" style="width:100%;margin-top:12px">Uji sekarang</button>';
+  kartu.innerHTML='<h2>Tingkat keberhasilan</h2><p>Diuji pada laga selesai musim lalu dan musim ini.</p><div></div><button type="button" class="tbl" style="width:100%;margin-top:12px">Uji sekarang</button>';
   $('home').prepend(kartu);
   const isiUji=kartu.querySelector('div'), tombol=kartu.querySelector('button'), SIMPAN='analisa-uji';
   function tampilkan(r){
