@@ -159,7 +159,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.18</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.19</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -579,26 +579,26 @@ function daftarFT(){
       tambah('p',(kena?'✓ ':'✗ ')+['Utama','Aman'][x]+': '+o.teks+' '+angka(o.p)+(kena?' (benar)':' (salah)'),kartu).className=kena?'ya':'tidak';
       n[x]++; benar[x]+=kena;
     });
-    tambah('h4','Hasil analisa',kartu);
-    const A=poisson(xa),B=poisson(xb),P=[0,0,0],skor=[];let tot=0,over=0,btts=0;
-    A.forEach((x,u)=>B.forEach((y,v)=>{const q=x*y;tot+=q;P[u>v?0:u===v?1:2]+=q;if(u+v>2)over+=q;if(u&&v)btts+=q;skor.push([u,v,q]);}));
-    const pct=v=>Math.round(v/tot*100)+'%';
-    const baris=(ok,teks)=>{tambah('p',(ok?'✓ ':'✗ ')+teks,kartu).className=ok?'ya':'tidak';};
-    const h=i>j?0:i===j?1:2, s1=P.indexOf(Math.max(...P));
-    [m.h+' menang','Seri',m.a+' menang'].forEach((teks,x)=>{
-      // tanda hanya untuk hasil yang dipilih model dan hasil yang terjadi
-      if(x===s1||x===h) baris(x===s1&&x===h,teks+' '+pct(P[x])+(x===h?' (terjadi)':' (pilihan model)'));
-      else tambah('p','– '+teks+' '+pct(P[x]),kartu);});
-    [['Total gol di atas 2,5',over,i+j>2],['Kedua tim mencetak gol',btts,i>0&&j>0]].forEach(([teks,v,jadi])=>{
-      const ya=v/tot>=.5; baris(ya===jadi,teks+' '+pct(v)+': model '+(ya?'ya':'tidak')+', ternyata '+(jadi?'ya':'tidak'));});
-    
-    pasar(xa,xb,m.h,m.a,lalu).forEach(g=>{
-      tambah('h5',g.judul,kartu);
-      if(!g.opsi.length){tambah('p',g.kosong,kartu);return;}
-      // yang dinilai adalah pilihan model (peluang tertinggi)
+    tambah('h4','Tebakan lain',kartu);
+    const A=poisson(xa),B=poisson(xb),P=[0,0,0];let tot=0,over=0,btts=0;
+    A.forEach((x,u)=>B.forEach((y,v)=>{const q=x*y;tot+=q;P[u>v?0:u===v?1:2]+=q;if(u+v>2)over+=q;if(u&&v)btts+=q;}));
+    // tiap blok: apa yang ditebak, lalu benar atau salah beserta kenyataannya
+    const blok=(judul,tebakan,p,ok,nyata)=>{
+      tambah('h5',judul,kartu);
+      tambah('p','Tebakan: '+tebakan+' ('+Math.round(p*100)+'%)',kartu);
+      tambah('p',(ok?'✓ Benar. ':'✗ Salah. ')+nyata,kartu).className=ok?'ya':'tidak';
+    };
+    const h=i>j?0:i===j?1:2, s1=P.indexOf(Math.max(...P)), nama=[m.h+' menang','Seri',m.a+' menang'];
+    blok('Pemenang',nama[s1],P[s1]/tot,s1===h,'Hasilnya: '+(h===1?'seri':nama[h])+'.');
+    const o25=over/tot, g2=btts/tot;
+    blok('Jumlah gol',o25>=.5?'3 gol atau lebih':'paling banyak 2 gol',Math.max(o25,1-o25),(o25>=.5)===(i+j>2),'Total '+(i+j)+' gol.');
+    blok('Kedua tim mencetak gol',g2>=.5?'ya':'tidak',Math.max(g2,1-g2),(g2>=.5)===(i>0&&j>0),'Kenyataannya: '+(i>0&&j>0?'ya':'tidak')+'.');
+    // gabungan hasil + total tidak ditampilkan karena peluangnya kecil
+    pasar(xa,xb,m.h,m.a,lalu).filter(g=>!g.gabungan&&g.opsi.length).forEach(g=>{
       const o=g.opsi.reduce((x,y)=>y.p>x.p?y:x), jadi=o.kena(m);
-      if(jadi===null){tambah('p','– '+o.teks+' '+Math.round(o.p*100)+'% (hasil tidak tersedia)',kartu);return;}
-      baris(jadi,o.teks+' '+Math.round(o.p*100)+'% · '+(o.p*100>=(g.gabungan?40:60)?'Layak':'Tidak layak'));
+      if(jadi===null) return;
+      const sudut=g.judul.startsWith('Tendangan');
+      blok(sudut?'Sepak pojok':'Handicap (selisih gol)',o.teks,o.p,jadi,sudut?'Total '+(m.ci+m.cj)+' sepak pojok.':'Skor '+i+' - '+j+'.');
     });
   });
   ringkas.textContent='Utama benar '+benar[0]+' dari '+n[0]+', aman benar '+benar[1]+' dari '+n[1]+'.';
