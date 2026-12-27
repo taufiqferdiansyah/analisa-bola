@@ -159,7 +159,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.12</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.16</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -308,7 +308,15 @@ function rating(H,lanjut){
     att={}; def={};
     for(const t in S){att[t]=S[t][0]/S[t][1]; def[t]=S[t][2]/S[t][3];}
   }
-  if(!lanjut) return (h,a)=>[mh*A(h)*D(a),ma*A(a)*D(h)];
+  // koreksi Elo: riwayat menang/kalah menggeser sedikit perkiraan gol kedua tim
+  const E={};
+  [...H].sort((x,y)=>String(x.d||'').localeCompare(String(y.d||''))).forEach(m=>{
+    const ea=E[m.h]??1500, eb=E[m.a]??1500, harap=1/(1+10**((eb-ea-65)/400));
+    const u=20*Math.sqrt(Math.max(1,Math.abs(m.i-m.j)))*((m.i>m.j?1:m.i===m.j?.5:0)-harap);
+    E[m.h]=ea+u; E[m.a]=eb-u;
+  });
+  const geser=(h,a)=>Math.exp(.1*((E[h]??1500)-(E[a]??1500))/400);
+  if(!lanjut) return (h,a)=>[mh*A(h)*D(a)*geser(h,a),ma*A(a)*D(h)/geser(h,a)];
   // [gol, perkiraan] untuk: cetak kandang, bobol kandang, cetak tandang, bobol tandang
   const T={}, ambilT=t=>T[t]||(T[t]=Array(8).fill(K)), terakhir={};
   H.forEach(m=>{
@@ -910,10 +918,9 @@ function renderUnggulan(){
   const dari=tgl(Date.now()), sampai=tgl(Date.now()+7*864e5);
   const P=l=>{const p=[Math.exp(-l)];for(let k=1;k<11;k++)p[k]=p[k-1]*l/k;return p;};
   const pilihan=liga.l.filter(m=>m[0]>=dari&&m[0]<=sampai&&m[3]!=null&&!(Date.parse(m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||'')<=Date.now())).map(m=>{
-    const [xa,xb]=koreksi([m[3],m[4]]); let t=0,w=0,d=0,o=0,b=0;
-    P(xa).forEach((p,i)=>P(xb).forEach((q,j)=>{const z=p*q;t+=z;if(i>j)w+=z;if(i===j)d+=z;if(i+j>2)o+=z;if(i&&j)b+=z;}));
-    const [pel,teks]=[[w,m[1]+' menang'],[d,'Seri'],[t-w-d,m[2]+' menang'],[o,'Total gol di atas 2,5'],[t-o,'Total gol di bawah 2,5'],[b,'Kedua tim mencetak gol'],[t-b,'Tidak kedua tim mencetak gol']].sort((x,y)=>y[0]-x[0])[0];
-    return {m,teks,pel:pel/t};
+    const [xa,xb]=koreksi([m[3],m[4]]);
+    const o=pilih(xa,xb,m[1],m[2],(liga.H||[]).filter(x=>x.d<m[0]))[0];
+    return {m,teks:o.teks,pel:o.p};
   }).filter(x=>x.pel>=MIN[0]).sort((x,y)=>y.pel-x.pel).slice(0,5);
   const kartu=document.createElement('div'); kartu.className='kartu'; unggulan.append(kartu);
   const el=(tag,teks)=>{const e=document.createElement(tag);e.textContent=teks;kartu.append(e);return e;};
@@ -974,7 +981,7 @@ function renderTambahan(h,a){
   setTimeout(()=>{
     const hasil=rekap(semua);
     isiRek.textContent=[7,30].map(k=>{const [b,n]=hasil[k];return k+' hari: '+(n?b+' benar dari '+n+' pilihan ('+Math.round(100*b/n)+'%)':'belum ada pilihan bertanggal');}).join('. ')+'.';
-    el('small','Dihitung ulang dengan data sebelum tiap laga, untuk pilihan menang/seri, total gol 2,5, dan kedua tim cetak gol (min. '+Math.round(MIN[0]*100)+'%). Bukan catatan prediksi yang dulu tampil.',rek);
+    el('small','Dihitung ulang dengan data sebelum tiap laga, untuk Pilihan utama (min. '+Math.round(MIN[0]*100)+'%). Bukan catatan prediksi yang dulu tampil.',rek);
   },30);
   const h2h=el('div','',tambahan); h2h.className='kartu'; el('h2','Head to head (H2H)',h2h);
   const temu=semua.filter(m=>(m.h===h&&m.a===a)||(m.h===a&&m.a===h)).sort((x,y)=>y.d.localeCompare(x.d));
@@ -1105,13 +1112,8 @@ function rekap(semua){
     const hari=m.d.slice(0,10), lalu=semua.filter(x=>x.d.slice(0,10)<hari);
     if(lalu.length<30) return;
     const f=model[hari]||(model[hari]=rating(lalu,false)), [x,y]=f(m.h,m.a,m.d);
-    const P=l=>{const p=[Math.exp(-l)];for(let k=1;k<11;k++)p[k]=p[k-1]*l/k;return p;};
-    let t=0,w=0,d=0,o=0,b=0;
-    P(x).forEach((p,i)=>P(y).forEach((q,j)=>{const z=p*q;t+=z;if(i>j)w+=z;if(i===j)d+=z;if(i+j>2)o+=z;if(i&&j)b+=z;}));
-    w/=t;d/=t;o/=t;b/=t;
-    const atas=m.i+m.j>2, dua=m.i>0&&m.j>0;
-    const [pel,kena]=[[w,m.i>m.j],[d,m.i===m.j],[1-w-d,m.i<m.j],[o,atas],[1-o,!atas],[b,dua],[1-b,!dua]].sort((p,q)=>q[0]-p[0])[0];
-    if(pel<MIN[0]) return;
+    const o=pilih(x,y,m.h,m.a,lalu)[0], kena=o.kena(m);
+    if(o.p<MIN[0]||kena===null) return;
     [7,30].forEach(k=>{if(umur<=k){out[k][1]++;if(kena) out[k][0]++;}});
   });
   return out;
