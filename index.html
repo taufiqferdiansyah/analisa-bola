@@ -159,7 +159,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.3</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.5</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -901,11 +901,82 @@ function renderLaga(){
   });
 }
 new MutationObserver(renderLaga).observe(pilihLaga,{childList:true});
+const tambahan=document.createElement('section'); tambahan.id='tambahan';
+$('hasil').after(tambahan);
+function renderTambahan(h,a){
+  tambahan.replaceChildren();
+  const el=(tag,teks,induk)=>{const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e;};
+  const semua=liga&&liga.H||[];
+  const h2h=el('div','',tambahan); h2h.className='kartu'; el('h2','Head to head (H2H)',h2h);
+  const temu=semua.filter(m=>(m.h===h&&m.a===a)||(m.h===a&&m.a===h)).sort((x,y)=>y.d.localeCompare(x.d));
+  if(!temu.length) el('p',semua.length?'Belum ada pertemuan di data yang dimuat.':'Riwayat laga belum termuat.',h2h);
+  else{
+    const menang=t=>temu.filter(m=>(m.h===t?m.i-m.j:m.j-m.i)>0).length;
+    el('p',h+' menang '+menang(h)+', seri '+temu.filter(m=>m.i===m.j).length+', '+a+' menang '+menang(a)+'.',h2h);
+    temu.slice(0,8).forEach(m=>{
+      // skor Wikipedia tidak bertanggal, jadi tampilkan musimnya
+      const th=+m.d.slice(0,4), kapan=MUSIM_LALU[$('liga').value]&&m.d.slice(4,10)==='-07-01'?'Musim '+th+'/'+String(th+1).slice(2):new Date(m.d.slice(0,10)+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+      const p=el('p','',h2h); p.className='temu'; el('small',kapan,p); el('b',m.h+' '+m.i+' - '+m.j+' '+m.a,p);
+    });
+  }
+  const kls=el('div','',tambahan); kls.className='kartu'; el('h2','Klasemen',kls);
+  const status=el('p','Memuat klasemen…',kls);
+  klasemen($('liga').value).then(({grup,sumber})=>{
+    status.remove();
+    grup.forEach(g=>{
+      if(grup.length>1) el('h3',g.nama,kls);
+      const tabel=el('table','',kls);
+      const baris=(isi,tag,kelas)=>{const tr=el('tr','',tabel); if(kelas) tr.className=kelas; isi.forEach(v=>el(tag,v,tr));};
+      baris(['#','Tim','Main','M','S','K','SG','Poin'],'th');
+      g.tim.forEach(t=>baris(t,'td',t[1]===h||t[1]===a?'pilih-tim':''));
+    });
+    el('small','Sumber: '+sumber+'.',kls);
+  }).catch(e=>{console.warn(e);status.textContent='Klasemen resmi gagal dimuat. Periksa internet, lalu buka laga ini lagi.';});
+}
+async function klasemenWiki(nama){
+  const res=await fetch(WIKI+encodeURIComponent(HALAMAN[nama]));
+  const doc=new DOMParser().parseFromString((await res.json()).parse.text,'text/html');
+  const isi=c=>c.textContent.replace(/\[.*?\]|\(.*?\)/g,'').replace('−','-').trim();
+  const kunci=Object.keys(NAMA).sort((x,y)=>y.length-x.length);
+  for(const t of doc.querySelectorAll('table')){
+    const rows=[...t.rows].map(x=>[...x.cells].map(isi)), kepala=rows[0]||[];
+    const k=['Pos','Pld','W','D','L','GD','Pts'].map(n=>kepala.findIndex(c=>c.startsWith(n)));
+    const nt=kepala.findIndex(c=>c.startsWith('Team'));
+    if(nt<0||k.some(i=>i<0)) continue;
+    const tim=rows.slice(1).filter(x=>x.length>k[6]&&+x[k[0]]).map(x=>{
+      const n=x[nt], ketemu=kunci.find(q=>n.startsWith(q));
+      return [x[k[0]],ketemu?NAMA[ketemu]:n,...k.slice(1).map(i=>x[i])];
+    });
+    if(tim.length) return {grup:[{nama:'',tim}],sumber:'tabel klasemen Wikipedia'};
+  }
+  throw new Error('tabel tidak ditemukan');
+}
+async function klasemenESPN(kode){
+  const res=await fetch('https://site.api.espn.com/apis/v2/sports/soccer/'+kode+'/standings');
+  if(!res.ok) throw new Error(res.status);
+  const j=await res.json();
+  const grup=(j.children||[j]).map(g=>({nama:g.name||'',tim:(g.standings?.entries||[]).map(e=>{
+    const v=n=>e.stats.find(x=>x.name===n)?.value??0;
+    return [v('rank'),e.team.displayName,v('gamesPlayed'),v('wins'),v('ties'),v('losses'),v('pointDifferential'),v('points')];
+  }).sort((x,y)=>x[0]-y[0])})).filter(g=>g.tim.length);
+  if(!grup.length) throw new Error('klasemen kosong');
+  return {grup,sumber:'ESPN'};
+}
+// liga yang datanya dari Wikipedia: Wikipedia dulu; lainnya ESPN dulu
+async function klasemen(nama){
+  const cara=[];
+  if(KODE[nama]) cara.push(()=>klasemenESPN(KODE[nama]));
+  if(HALAMAN[nama]) cara[nama==='J1 League'?'push':'unshift'](()=>klasemenWiki(nama));
+  let salah=new Error('tidak ada sumber');
+  for(const c of cara) try{return await c();}catch(e){salah=e;}
+  throw salah;
+}
 let posisi=0;
 function bukaDetail(i){
   posisi=scrollY;
   pilihLaga.value=i; pilihLaga.onchange();
   if($('hasil').hidden) return;
+  renderTambahan(daftar[i][1],daftar[i][2]);
   document.body.dataset.detail='1'; history.pushState({detail:1},''); scrollTo(0,0);
 }
 function tutupDetail(){
@@ -920,6 +991,12 @@ document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',(
 </script>
 <style>
 #daftarLaga{margin:12px 0}
+#tambahan table{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:8px}
+#tambahan th,#tambahan td{padding:6px 2px;text-align:center;border-bottom:1px solid var(--line)}
+#tambahan :is(th,td):nth-child(2){text-align:left}
+#tambahan .pilih-tim{background:#ffd23f33;font-weight:700}
+.temu small{display:block;color:var(--soft)}
+body:not([data-detail]) #tambahan,body:not([data-tab=prediksi]) #tambahan{display:none}
 .laga-baris{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
 .laga-baris button{border:0;background:none;color:var(--ink);font-family:inherit;cursor:pointer}
 .laga-buka{flex:1;text-align:left;padding:12px 14px;font-size:1rem}
