@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1d4ed8">
+<meta name="theme-color" content="#073b2b">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>BolaMetrik</title>
 <style>
@@ -65,11 +65,47 @@ body[data-tab=prediksi][data-detail] #kembali{display:block}
 #nav button[aria-current]{color:var(--a)}
 #nav svg{display:block;width:22px;height:22px;margin:0 auto 4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 body:has(#nl-badge-frame) #nav{bottom:60px}
+
+/* tema lapangan */
+:root{--bg:#f1f5f2;--card:#fff;--ink:#10231c;--soft:#586b63;--line:#e0e8e3;--a:#0b7a52;--b:#d9481f;--navy:#0b7a52;--pitch:#073b2b;--gold:#ffc83d}
+@media(prefers-color-scheme:dark){:root{--bg:#08130f;--card:#10201a;--ink:#ecf5f0;--soft:#98ada4;--line:#213a30;--a:#46d39a;--b:#ff8a63;--navy:#0b7a52;--pitch:#062a1f}}
+header{position:relative;z-index:0;overflow:hidden;gap:14px;border:0;color:#fff;padding:calc(24px + env(safe-area-inset-top)) max(20px,calc(50% - 300px)) 68px;background:repeating-linear-gradient(90deg,transparent 0 56px,#ffffff09 56px 112px),var(--pitch)}
+header::after{content:"";position:absolute;z-index:-1;right:-70px;top:50%;width:190px;height:190px;margin-top:-95px;border:2px solid #ffffff2b;border-radius:50%;box-shadow:0 0 0 40px #ffffff0a}
+header .logo{width:48px;height:48px;border-radius:14px;box-shadow:0 0 0 2px #ffffff33}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+header p{display:block;margin:0;font-size:.85rem;color:#bfe3d3}
+main{position:relative;z-index:1;margin-top:-44px;padding-top:0}
+.pilih,.kartu,#ft,#live,#hasil{border:0;border-radius:18px;box-shadow:0 1px 2px #06281c14,0 8px 24px #06281c12}
+.pilih{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px}
+.pilih label{margin:0;min-width:0;font-weight:600}
+.pilih label:first-child,#info{grid-column:1/-1}#info{margin:0}
+input,select{background:var(--bg);border-color:transparent;border-radius:12px;font-weight:600}
+.laga-baris,.laga-baris:first-child,.laga-baris:last-child,.laga-baris:only-child{align-items:center;margin-bottom:10px;border:1px solid var(--line);border-radius:16px}
+.laga-buka{display:flex;align-items:center;gap:14px;min-width:0;padding:14px}
+.laga-buka small{flex:none;width:58px;padding:8px 2px;text-align:center;font-weight:700;font-size:.85rem;line-height:1.25;color:var(--a);background:var(--bg);border-radius:10px}
+.laga-buka b{min-width:0;line-height:1.45}.laga-buka b span{display:block}
+.laga-baris .laga-bintang{color:var(--soft)}.laga-baris .laga-bintang[aria-pressed=true]{color:#e9a400}
+#unggulan .kartu{background:var(--pitch);color:#fff}
+#unggulan .kartu p,#unggulan small{color:#bfe3d3}
+.unggul{color:#fff;border-top-color:#ffffff26;padding:12px 0}.unggul b{color:var(--gold)}
+.teams{gap:0;margin-bottom:12px;overflow:hidden;border-radius:18px;background:var(--pitch)}
+.teams fieldset{margin:0;border:0;border-radius:0;background:none;color:#fff;box-shadow:inset 0 -5px var(--gold);padding:16px 14px}
+.teams fieldset+fieldset{box-shadow:inset 0 -5px #ff7a50;text-align:right}
+.teams legend,.teams label{color:#bfe3d3}
+.teams input{color:#fff;text-align:inherit;text-overflow:ellipsis}
+.prediksi{background:var(--bg);border:0;border-radius:14px;padding:14px;text-align:center}
+h3{font-size:1.3rem}
+.bar,.bar i{height:10px;border-radius:10px}
+h4,h5{margin-top:24px}
+.tbl{border-radius:999px;border-color:transparent;box-shadow:0 2px 8px #06281c1f}
+#nav{padding-top:4px;box-shadow:0 -4px 20px #06281c14;border:0}
+#nav svg{width:52px;height:28px;padding:3px 0;border-radius:14px}
+#nav button[aria-current] svg{background:var(--navy);color:#fff}
 </style>
 </head>
 <body>
 <main>
-<header><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bm2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2457e6"/><stop offset="1" stop-color="#0b1440"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm2)"/><g fill="#fff"><rect x="120" y="290" width="68" height="100" rx="20" opacity=".55"/><rect x="222" y="232" width="68" height="158" rx="20" opacity=".8"/><rect x="324" y="200" width="68" height="190" rx="20"/></g><circle cx="358" cy="138" r="40" fill="#ffd23f"/><path d="M135 232 Q235 120 292 126" fill="none" stroke="#ffd23f" stroke-width="18" stroke-linecap="round" stroke-dasharray="2 36"/></svg><h1>BolaMetrik</h1><p>Prediksi sepak bola berbasis data.</p><button id="pasang" type="button" hidden style="width:auto;margin-top:12px;padding:10px 16px;border-radius:10px;background:#fff;color:#14235c">Pasang aplikasi</button></header>
+<header><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bm2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17a673"/><stop offset="1" stop-color="#0b5c40"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm2)"/><g fill="#fff"><rect x="120" y="290" width="68" height="100" rx="20" opacity=".55"/><rect x="222" y="232" width="68" height="158" rx="20" opacity=".8"/><rect x="324" y="200" width="68" height="190" rx="20"/></g><circle cx="358" cy="138" r="40" fill="#ffd23f"/><path d="M135 232 Q235 120 292 126" fill="none" stroke="#ffd23f" stroke-width="18" stroke-linecap="round" stroke-dasharray="2 36"/></svg><h1>BolaMetrik</h1><p>Prediksi sepak bola berbasis data.</p><button id="pasang" type="button" hidden style="width:auto;margin-top:12px;padding:10px 16px;border-radius:10px;background:#fff;color:#14235c">Pasang aplikasi</button></header>
 <div class="pilih">
 <label>Tanggal<input type="date" id="tanggal"></label>
 <label>Negara<select id="neg"></select></label>
@@ -854,10 +890,10 @@ function renderLaga(){
   daftar.forEach((m,i)=>{
     const baris=document.createElement('div'), buka_=document.createElement('button'), jamnya=document.createElement('small'), tim=document.createElement('b'), bt=document.createElement('button');
     baris.className='laga-baris'; buka_.type=bt.type='button'; buka_.className='laga-buka'; bt.className='laga-bintang';
-    jamnya.textContent=jam(m); tim.textContent=m[1]+' vs '+m[2]; buka_.append(jamnya,tim);
+    jamnya.textContent=jam(m); [m[1],m[2]].forEach(n=>{const x=document.createElement('span');x.textContent=n;tim.append(x);}); buka_.append(jamnya,tim);
     buka_.onclick=()=>bukaDetail(i);
     const data={tanggal:$('tanggal').value,negara:$('neg').value,liga:$('liga').value,h:m[1],a:m[2],w:m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||''};
-    const tandai=()=>{const ada=favorit.some(f=>sama(f,data));bt.textContent=ada?'★':'☆';bt.setAttribute('aria-pressed',ada);bt.setAttribute('aria-label',(ada?'Hapus dari':'Simpan ke')+' favorit: '+tim.textContent);};
+    const tandai=()=>{const ada=favorit.some(f=>sama(f,data));bt.textContent=ada?'★':'☆';bt.setAttribute('aria-pressed',ada);bt.setAttribute('aria-label',(ada?'Hapus dari':'Simpan ke')+' favorit: '+m[1]+' vs '+m[2]);};
     bt.onclick=()=>{const n=favorit.findIndex(f=>sama(f,data));n<0?favorit.push(data):favorit.splice(n,1);simpanFav();tandai();};
     tandai(); baris.append(buka_,bt); daftarLaga.append(baris);
   });
