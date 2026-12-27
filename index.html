@@ -4,130 +4,70 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#14235c">
+<meta name="theme-color" content="#1d4ed8">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>BolaMetrik</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:#edf1f7;--card:#fff;--ink:#101a33;--soft:#5b6784;--line:#dbe1ee;--a:#2449e0;--b:#e0487a;--hero:#14235c}
-@media(prefers-color-scheme:dark){:root{--bg:#0c1124;--card:#171e38;--ink:#eef1fb;--soft:#a0abc9;--line:#2c365a;--a:#7d97ff;--b:#ff7aa5;--hero:#1c2a66}}
+:root{color-scheme:light dark;--bg:#f7f8fa;--card:#fff;--ink:#111827;--soft:#5b6475;--line:#e5e7eb;--a:#1d4ed8;--b:#6b7280;--navy:#1d4ed8;--ok:#126b37;--okbg:#e8f5ed;--no:#a61b29;--nobg:#fcecee;--judul:system-ui}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#edf0f5;--soft:#9ca5b5;--line:#2a303b;--a:#8aabff;--navy:#2f5fe0;--ok:#72dc9b;--okbg:#133021;--no:#ff9da5;--nobg:#391b20}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding:16px}
-header{background:var(--hero);color:#fff;border-radius:24px;padding:24px 20px 48px;background-image:radial-gradient(circle at 100% 50%,transparent 58px,#ffffff30 59px,#ffffff30 61px,transparent 62px)}
-h1{margin:0;font-size:2rem;font-weight:800;letter-spacing:-.02em}
-header p{margin:4px 0 0;opacity:.85;max-width:28ch}
-.pilih{position:relative;background:var(--card);border-radius:18px;padding:8px 16px 16px;margin:-28px 8px 0;box-shadow:0 12px 32px #0b153026}
-label{display:block;font-size:.85rem;color:var(--soft);margin-top:10px}
-input,select{width:100%;margin-top:4px;padding:11px 12px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px}
-:focus-visible{outline:3px solid var(--a);outline-offset:2px}
-#info{font-size:.85rem;color:var(--soft)}
-.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-fieldset{margin:0;min-width:0;background:var(--card);border:0;border-radius:16px;padding:12px;box-shadow:inset 0 4px var(--a)}
-fieldset+fieldset{box-shadow:inset 0 4px var(--b)}
-legend{float:left;width:100%;font-weight:800}
-fieldset label{clear:both}
-#hasil{margin-top:14px;background:var(--card);border-radius:18px;padding:16px}
-.prediksi{background:var(--bg);border-radius:14px;padding:2px 14px}
-.prediksi h2{font-size:1rem;color:var(--soft)}
-.prediksi h3{margin:12px 0 0;color:var(--a);font-size:1.15rem}
-.prediksi p{margin:2px 0 14px;font-size:.9rem}
-.row{margin:12px 0}
-.row div:first-child{display:flex;justify-content:space-between;gap:8px}
-.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--a)}
-small{display:block;margin-top:14px;color:var(--soft)}
-</style>
-<style>
-.logo{width:112px;height:112px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) max(16px,calc(50% - 304px)) 12px;background:var(--card);border-bottom:1px solid var(--line)}
+header .logo{width:32px;height:32px;border-radius:8px;flex:none}
 .logo .g{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
-#splash{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;background:linear-gradient(160deg,#14235c,#2449e0);color:#fff;animation:keluar .5s 1.8s forwards}
-#splash .g{stroke-dasharray:260;stroke-dashoffset:260;animation:gambar 1.2s .1s ease-out forwards}
-#splash b{font-size:1.6rem;margin-top:12px;animation:naik .6s .7s both}
-header .logo{width:52px;height:52px;display:block;margin-bottom:8px}
-header{background-image:linear-gradient(135deg,#14235c,#2449e0 70%,#e0487a)}
-.pilih,.teams,#hasil{animation:naik .6s 1.8s both}
-#hasil{animation:naik .35s both}
-.prediksi{border-left:4px solid var(--a)}
-.bar i{animation:isi .7s ease-out both;transform-origin:left}
-@keyframes gambar{to{stroke-dashoffset:0}}
-@keyframes keluar{to{opacity:0;visibility:hidden}}
-@keyframes naik{from{opacity:0;transform:translateY(16px)}}
-@keyframes isi{from{transform:scaleX(0)}}
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important}#splash .g{stroke-dashoffset:0}}
-</style>
-<style>
-#splash{display:block;background:#14235c}
-#splash .logo{position:absolute;left:50%;top:50%;width:min(60vw,260px);height:min(60vw,260px);translate:-50% -50%}
-#splash .g{animation:none;stroke-dasharray:none;stroke-dashoffset:0}
-#splash b{position:absolute;left:0;right:0;top:calc(50% + min(32vw,140px));text-align:center;animation:naik .5s .2s both}
-#splash{animation:keluar .45s 1.1s forwards}
-.pilih,.teams{animation-delay:1.1s}
-</style>
-<style>
-@supports (appearance:base-select){
-select,::picker(select){appearance:base-select}
-select{display:flex;align-items:center;min-height:52px;padding:12px 16px;border-radius:14px;font-weight:600;transition:border-color .2s,box-shadow .2s}
-select:open{border-color:var(--a);box-shadow:0 0 0 4px #2449e026}
-select::picker-icon{margin-left:auto;color:var(--a);transition:rotate .25s}
-select:open::picker-icon{rotate:180deg}
-::picker(select){margin-block:6px;padding:6px;max-height:55vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px #0b153040;opacity:0;translate:0 -8px;transition:opacity .2s,translate .2s,display .2s allow-discrete,overlay .2s allow-discrete}
-::picker(select):popover-open{opacity:1;translate:0}
-@starting-style{::picker(select):popover-open{opacity:0;translate:0 -8px}}
-option{padding:12px 14px;border-radius:12px;color:var(--ink);min-height:46px}
-option:hover,option:focus-visible{background:var(--bg)}
-option:checked{background:var(--a);color:#fff}
-option::checkmark{order:1;margin-left:auto}
-}
-</style>
-<style>
-:root{--bg:#f4f6f9;--card:#fff;--ink:#0d1630;--soft:#5a6480;--line:#dde2ec;--a:#1f4fd8;--b:#d92d3a;--hero:#14235c;--kuning:#ffd23f;--judul:'Barlow Condensed','Arial Narrow',sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#131a2f;--ink:#eef1f8;--soft:#99a3bf;--line:#252f4b;--a:#7b9bff;--b:#ff6b75}}
-body{font-family:Barlow,system-ui,sans-serif}
-main{padding:0 0 32px}
-h1,h2,h3,legend,#ft b,#live b{font-family:var(--judul)}
-header{background:var(--hero);background-image:none;border-radius:0;padding:18px 20px 16px;border-bottom:4px solid var(--kuning);display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center}
-header .logo{width:40px;height:40px;margin:0;grid-row:span 2}
-header h1{text-transform:uppercase;font-size:1.9rem;line-height:1;letter-spacing:.01em}
-header p{font-size:.85rem;opacity:.75;max-width:none}
-header button{grid-column:2;justify-self:start}
-.pilih{margin:0;border-radius:0;box-shadow:none;border-bottom:1px solid var(--line);padding:6px 16px 14px;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;animation-name:none}
-.pilih label:first-child,.pilih label:nth-child(4),.pilih #info{grid-column:1/-1}
-label{font-weight:600;font-size:.8rem}
-input,select{border-radius:6px;background:var(--card);color-scheme:light dark}
-main:has(#hasil[hidden]) #f{display:none}
-.teams{gap:0;margin:16px 16px 0;background:var(--hero);color:#fff;border-radius:8px 8px 0 0}
-fieldset,fieldset+fieldset{background:none;box-shadow:none;border-radius:0;text-align:center;padding:14px 10px}
-fieldset+fieldset{border-left:1px solid #ffffff26}
-legend{float:none;width:100%;text-transform:uppercase;font-size:.8rem;color:var(--kuning);padding:0}
-fieldset legend{float:left}
-fieldset label{color:#b8c2e6;font-weight:400;text-align:center}
-fieldset input{background:none;border:0;color:#fff;text-align:center;padding:0;font:700 1.8rem var(--judul)}
-fieldset label:first-of-type{font-size:0}
-fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
-#hasil{margin:0 16px;border-radius:0 0 8px 8px;border:1px solid var(--line);border-top:0}
-.prediksi{background:none;border:0;border-radius:0;padding:0;border-bottom:1px solid var(--line)}
-.prediksi h2{display:none}
-.prediksi h3{color:var(--ink);text-transform:uppercase;font-size:1.35rem;line-height:1.15;padding-left:10px;border-left:4px solid var(--a)}
-.prediksi h3~h3{border-color:var(--kuning)}
-.prediksi p{color:var(--soft);padding-left:14px}
-.bar,.bar i{border-radius:0;height:5px}
-#ft,#live{margin:16px;border-radius:8px;border:1px solid var(--line);box-shadow:none;padding:0 14px 6px}
-#live{border-top:3px solid var(--b)}
-#ft h2,#live h2,#hasil h2,#hasil h3{text-transform:uppercase}
-#ft article,#live article{background:none;border-radius:0;border-top:1px solid var(--line);margin:0;padding:10px 0}
-#ft b,#live b{font-size:1.2rem}
-.teams{animation:naik .3s both}
-.ya{color:#15803d}.tidak{color:var(--b)}
-@media(prefers-color-scheme:dark){.ya{color:#4ade80}}
-</style>
-<style>
-#hasil h4,#ft h5{margin:14px 0 4px;font:700 .95rem var(--judul);text-transform:uppercase}
-.row em{display:block;margin-top:3px;font-size:.78rem;font-style:normal;font-weight:600}
+h1{margin:0;font-size:1.15rem}header p{display:none}
+main{max-width:640px;margin:auto;padding:16px}
+h2,#hasil>h2{margin:0 0 6px;font-size:1.1rem}h3{margin:14px 0 2px;font-size:1.05rem;color:var(--a)}
+h4,h5{margin:22px 0 6px;padding-top:14px;border-top:1px solid var(--line);font-size:1rem}
+.pilih,.kartu,#ft,#live,#hasil,fieldset{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 12px}
+.kartu p{margin:4px 0 0;color:var(--soft)}
+label{display:block;margin-top:10px;font-size:.85rem;color:var(--soft)}.pilih label:first-child{margin:0}
+input,select{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+#info{margin:10px 0 0;font-size:.85rem;color:var(--soft)}#info:empty{display:none}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+fieldset{min-width:0;padding:12px}legend{float:left;width:100%;font-size:.8rem;color:var(--soft)}fieldset label{clear:both}
+fieldset input{min-height:0;border:0;padding:0;margin:0;background:none;font-weight:700}
+.prediksi{border-bottom:1px solid var(--line);padding-bottom:6px}.prediksi p{margin:2px 0 12px;font-size:.95rem}
+.row{margin:14px 0}.row div:first-child{display:flex;justify-content:space-between;gap:12px}
+.bar{height:4px;margin-top:4px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--a)}
+.row em,#ft p.ya,#ft p.tidak{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:6px;font-size:.8rem;font-style:normal;font-weight:600}
+.ya{background:var(--okbg);color:var(--ok)}.tidak{background:var(--nobg);color:var(--no)}
+small{display:block;color:var(--soft)}
+#ft article,#live article{padding:12px 0;border-top:1px solid var(--line)}#ft article p,#live article p{margin:6px 0 0;font-size:.92rem}
+#ft b,#live b{font-size:1.15rem}
+summary{padding:10px 0;color:var(--a);font-weight:600;cursor:pointer}
+.tbl{min-height:48px;padding:10px 14px;font:600 .95rem system-ui,sans-serif;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--a);cursor:pointer}
+#home .tbl{background:var(--navy);border-color:var(--navy);color:#fff}
+#home,#fav{display:none}body[data-tab=home] #home,body[data-tab=fav] #fav{display:block}
+body:not([data-tab=prediksi]) main>:is(.pilih,#ft,#live,#f,#hasil){display:none}
+#daftarLaga{margin:0 0 12px}
+.laga-baris{display:flex;background:var(--card);border:1px solid var(--line);border-bottom:0}
+.laga-baris:first-child{border-radius:12px 12px 0 0}.laga-baris:last-child{border-bottom:1px solid var(--line);border-radius:0 0 12px 12px}.laga-baris:only-child{border-radius:12px}
+.laga-baris button{border:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.laga-buka{flex:1;text-align:left;padding:12px 14px}.laga-buka small{display:block}
+.laga-baris .laga-bintang{min-width:52px;font-size:1.4rem;color:var(--a)}
+.unggul{display:block;width:100%;padding:10px 0;text-align:left;font:inherit;color:var(--ink);background:none;border:0;border-top:1px solid var(--line);cursor:pointer}
+#catatan{margin:16px auto;max-width:608px;width:calc(100% - 32px)}
+#tambahan table{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:8px}
+#tambahan :is(th,td){padding:6px 2px;text-align:center;border-bottom:1px solid var(--line)}#tambahan :is(th,td):nth-child(2){text-align:left}
+#tambahan .pilih-tim{background:#3b82f622;font-weight:700}
+#kembali{display:none;margin:0 0 12px}.hapus-semua{width:100%;margin-bottom:12px;color:var(--no)}
+body[data-detail] #unggulan,body:not([data-tab=prediksi]) #unggulan,body:not([data-tab=catatan]) #catatan{display:none}
+body:not([data-detail]) #tambahan,body:not([data-tab=prediksi]) #tambahan{display:none}
+body:not([data-tab=prediksi]) :is(#daftarLaga,#kembali){display:none}
+body:not([data-detail]) :is(#f,#hasil){display:none!important}
+body[data-detail] :is(.pilih,#daftarLaga,#ft,#live){display:none!important}
+body[data-tab=prediksi][data-detail] #kembali{display:block}
+[hidden]{display:none!important}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{border:0;background:none;color:var(--soft);font:600 .75rem system-ui,sans-serif;padding:8px 0 10px;cursor:pointer}
+#nav button[aria-current]{color:var(--a)}
+#nav svg{display:block;width:22px;height:22px;margin:0 auto 4px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body:has(#nl-badge-frame) #nav{bottom:60px}
 </style>
 </head>
 <body>
-<div id="splash"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2457e6"/><stop offset="1" stop-color="#0b1440"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm)"/><g fill="#fff"><rect x="120" y="290" width="68" height="100" rx="20" opacity=".55"/><rect x="222" y="232" width="68" height="158" rx="20" opacity=".8"/><rect x="324" y="200" width="68" height="190" rx="20"/></g><circle cx="358" cy="138" r="40" fill="#ffd23f"/><path d="M135 232 Q235 120 292 126" fill="none" stroke="#ffd23f" stroke-width="18" stroke-linecap="round" stroke-dasharray="2 36"/></svg><b>BolaMetrik</b></div>
 <main>
 <header><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bm2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2457e6"/><stop offset="1" stop-color="#0b1440"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm2)"/><g fill="#fff"><rect x="120" y="290" width="68" height="100" rx="20" opacity=".55"/><rect x="222" y="232" width="68" height="158" rx="20" opacity=".8"/><rect x="324" y="200" width="68" height="190" rx="20"/></g><circle cx="358" cy="138" r="40" fill="#ffd23f"/><path d="M135 232 Q235 120 292 126" fill="none" stroke="#ffd23f" stroke-width="18" stroke-linecap="round" stroke-dasharray="2 36"/></svg><h1>BolaMetrik</h1><p>Prediksi sepak bola berbasis data.</p><button id="pasang" type="button" hidden style="width:auto;margin-top:12px;padding:10px 16px;border-radius:10px;background:#fff;color:#14235c">Pasang aplikasi</button></header>
 <div class="pilih">
@@ -153,13 +93,13 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <section id="hasil" aria-live="polite" hidden></section>
 <section id="home">
 <div class="kartu"><h2>Tentang aplikasi</h2><p>BolaMetrik memperkirakan peluang hasil laga dari statistik gol dengan model Poisson.</p></div>
-<div class="kartu"><h2>Cara pakai</h2><p>Buka menu Prediksi, pilih tanggal, negara, dan liga, lalu ketuk laga untuk melihat analisanya. Ketuk bintang untuk menyimpan ke Favorit.</p></div>
+<div class="kartu"><h2>Cara pakai</h2><ol><li>Pilih tanggal, negara, dan liga di menu Prediksi.</li><li>Ketuk laga untuk melihat analisanya.</li><li>Ketuk bintang untuk menyimpannya ke Favorit.</li></ol></div>
 <div class="kartu"><h2>Sumber data</h2><p>ESPN (musim lalu dan musim ini), Wikipedia, openfootball, dan data tersimpan di aplikasi.</p></div>
 <div class="kartu"><h2>Catatan</h2><p>Hasilnya perkiraan statistik, bukan jaminan.</p></div>
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.1</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.2</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -240,15 +180,26 @@ function catat(kode,ev){
   ev.forEach(e=>m.set(e.id,e));
 }
 async function ambilBulan(kode,r){
-  const kunci=kode+r;
-  if(SIMPANAN_BULAN.has(kunci)) return SIMPANAN_BULAN.get(kunci);
-  const res=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+kode+'/scoreboard?limit=500&dates='+r);
-  if(!res.ok) throw new Error(res.status);
-  const ev=(await res.json()).events||[];
-  catat(kode,ev);
-  // bulan yang sudah lama lewat tidak berubah lagi, cukup diambil sekali
-  if(r<tgl(Date.now()-45*864e5).slice(0,7).replace('-','')) SIMPANAN_BULAN.set(kunci,ev);
-  return ev;
+  const kunci=kode+r, lama=SIMPANAN_BULAN.get(kunci);
+  if(lama&&Date.now()<lama.sampai) return lama.janji;
+  const bln=n=>tgl(Date.now()+n*864e5).slice(0,7).replace('-','');
+  const tetap=r<bln(-45); // bulan lama tidak berubah lagi, disimpan di perangkat
+  const janji=(async()=>{
+    const url='https://site.api.espn.com/apis/site/v2/sports/soccer/'+kode+'/scoreboard?limit=500&dates='+r;
+    let gudang=null, res=null;
+    if(tetap) try{gudang=await caches.open('bm-data');res=await gudang.match(url);}catch(e){}
+    if(!res){
+      res=await fetch(url);
+      if(!res.ok) throw new Error(res.status);
+      if(gudang) gudang.put(url,res.clone()).catch(()=>{});
+    }
+    const ev=(await res.json()).events||[];
+    catat(kode,ev);
+    return ev;
+  })();
+  SIMPANAN_BULAN.set(kunci,{janji,sampai:Date.now()+(tetap?Infinity:r>bln(31)?18e5:5e4)});
+  janji.catch(()=>SIMPANAN_BULAN.delete(kunci));
+  return janji;
 }
 async function ambil(kode){
   const now=new Date(), th=now.getMonth()>=6?now.getFullYear():now.getFullYear()-1;
@@ -452,11 +403,7 @@ async function pindai(){
     const tersimpan=v.l.some(m=>m[0]===hari);
     if(nama==='Super League'&&tersimpan){temu.add(nama);return;}
     try{
-      const hasil=(await Promise.all(bulan.map(async b=>{
-        const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/'+KODE[nama]+'/scoreboard?limit=500&dates='+b);
-        if(!r.ok) throw new Error(r.status);
-        return (await r.json()).events||[];
-      }))).flat();
+      const hasil=(await Promise.all(bulan.map(b=>ambilBulan(KODE[nama],b)))).flat();
       if((tersimpan&&!hasil.length)||hasil.some(e=>(e.status.type.state!=='post'||e.status.type.completed)&&tgl(e.date)===hari)) temu.add(nama);
     }catch(e){
       if(tersimpan) temu.add(nama);
@@ -558,9 +505,8 @@ function pilih(xa,xb,h,a,lalu,m){
   // double chance: 1X, X2, 12
   semua.push(op('1x2',h+' menang atau seri',(i,j)=>i>=j),op('1x2',a+' menang atau seri',(i,j)=>i<=j),op('1x2','Tidak seri',(i,j)=>i!==j));
   pasar(xa,xb,h,a,lalu).forEach(g=>g.opsi.forEach(o=>{
-    const tim=g.gabungan&&g.judul.match(/\((.*) menang\)/)[1];
-    semua.push({kat:g.gabungan?'gabungan':g.judul,p:o.p,kena:o.kena,
-      teks:tim?o.teks.replace('Menang',tim+' menang'):g.judul.startsWith('Tendangan')?'Sepak pojok '+o.teks.toLowerCase():'Handicap '+o.teks});
+    semua.push({kat:g.judul,p:o.p,kena:o.kena,
+      teks:g.judul.startsWith('Tendangan')?'Sepak pojok '+o.teks.toLowerCase():'Handicap '+o.teks});
   }));
   pilih.semua=semua; // dipakai untuk menilai catatan
   const urut=semua.filter(o=>!m||o.kena(m)!==null).sort((x,y)=>y.p-x.p);
@@ -602,8 +548,7 @@ function daftarFT(){
     const o25=over/tot, g2=btts/tot;
     blok('Jumlah gol',o25>=.5?'3 gol atau lebih':'paling banyak 2 gol',Math.max(o25,1-o25),(o25>=.5)===(i+j>2),'Total '+(i+j)+' gol.');
     blok('Kedua tim mencetak gol',g2>=.5?'ya':'tidak',Math.max(g2,1-g2),(g2>=.5)===(i>0&&j>0),'Kenyataannya: '+(i>0&&j>0?'ya':'tidak')+'.');
-    // gabungan hasil + total tidak ditampilkan karena peluangnya kecil
-    pasar(xa,xb,m.h,m.a,lalu).filter(g=>!g.gabungan&&g.opsi.length).forEach(g=>{
+    pasar(xa,xb,m.h,m.a,lalu).filter(g=>g.opsi.length).forEach(g=>{
       const o=g.opsi.reduce((x,y)=>y.p>x.p?y:x), jadi=o.kena(m);
       if(jadi===null) return;
       const sudut=g.judul.startsWith('Tendangan');
@@ -615,11 +560,6 @@ function daftarFT(){
 const tampilAsli=tampil; tampil=sumber=>{tampilAsli(sumber);daftarFT();};
 const kosongkanAsli=kosongkan; kosongkan=()=>{kosongkanAsli();kotakFT.hidden=true;};
 </script>
-<style>
-#ft{margin:14px 0;background:var(--card);border-radius:18px;padding:4px 16px 12px;animation:naik .35s both}
-#ft article{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px}
-#ft article p{margin:4px 0 0;font-size:.9rem}
-</style>
 <script>
 // laga yang sedang berlangsung
 const kotakLive=document.createElement('section'); kotakLive.id='live'; kotakLive.hidden=true; $('f').before(kotakLive);
@@ -647,19 +587,14 @@ const tampilFT=tampil; tampil=sumber=>{tampilFT(sumber);daftarLive();};
 const kosongkanFT=kosongkan; kosongkan=()=>{kosongkanFT();kotakLive.hidden=true;};
 // perbarui skor tiap 60 detik selama ada laga live
 setInterval(async()=>{
+  if(document.hidden) return;
   if(document.hidden||kotakLive.hidden||!liga||!liga.live) return;
   const id=minta, nama=$('liga').value;
   try{const baru=susun(await ambil(KODE[nama])); if(baru&&id===minta){liga=baru;daftarLive();daftarFT();}}catch(e){}
 },60000);
 </script>
-<style>
-#live{margin:14px 0;background:var(--card);border-radius:18px;padding:4px 16px 12px;box-shadow:inset 4px 0 #e5383b}
-#live article{background:var(--bg);border-radius:12px;padding:10px 12px;margin-top:10px}
-#live article p{margin:4px 0 0;font-size:.9rem}
-#ft h4{margin:10px 0 2px;font:700 .85rem var(--judul);text-transform:uppercase;color:var(--soft)}
-</style>
 <script>
-// pasar tambahan: handicap, sepak pojok, hasil + total
+// pasar tambahan: handicap, sepak pojok
 function pasar(xa,xb,h,a,lalu){
   const A=poisson(xa),B=poisson(xb);let tot=0;const S=[];
   A.forEach((x,u)=>B.forEach((y,v)=>{tot+=x*y;S.push([u,v,x*y]);}));
@@ -680,8 +615,6 @@ function pasar(xa,xb,h,a,lalu){
     pojok=[{teks:'Di atas 9,5',p:1-bawah,kena:m=>c(m)===null?null:c(m)>9},{teks:'Di bawah 9,5',p:bawah,kena:m=>c(m)===null?null:c(m)<10}];
   }
   hasil.push({judul,opsi:pojok,kosong:'Data sepak pojok tidak tersedia.'});
-  [['1',h,(u,v)=>u>v],['2',a,(u,v)=>v>u]].forEach(([no,tim,menang])=>hasil.push({judul:no+', hasil + total ('+tim+' menang)',gabungan:true,
-    opsi:[op('Menang dan total di atas 2,5',(u,v)=>menang(u,v)&&u+v>2),op('Menang dan total di bawah 2,5',(u,v)=>menang(u,v)&&u+v<3)]}));
   return hasil;
 }
 $('f').addEventListener('submit',()=>{
@@ -715,27 +648,13 @@ $('f').addEventListener('submit',()=>{
   pasar(xa,xb,h,a,(liga&&liga.H||[]).filter(m=>m.d<$('tanggal').value)).forEach(g=>{
     const judul=document.createElement('h4');judul.textContent=g.judul;H.insertBefore(judul,akhir);
     if(!g.opsi.length){const e=document.createElement('p');e.textContent=g.kosong;H.insertBefore(e,akhir);}
-    const min=g.gabungan?40:60;
+    const min=60;
     g.opsi.forEach(o=>{const r=baris(o.teks,o.p);label(r,nilai(o.p*100>=min,min),o.p*100>=min);H.insertBefore(r,akhir);});
   });
 });
 </script>
-<style>
-body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
-#home,#fav{display:none}
-body[data-tab=home] #home,body[data-tab=fav] #fav{display:block;padding:16px}
-body:not([data-tab=prediksi]) main>:is(.pilih,#ft,#live,#f,#hasil){display:none}
-.kartu{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:12px}
-.kartu h2{margin:0 0 4px;font:700 1.15rem var(--judul);text-transform:uppercase}
-.tbl{font:600 .95rem inherit;font-family:inherit;padding:11px 14px;border-radius:8px;border:1px solid var(--a);background:var(--card);color:var(--a);cursor:pointer}
-#nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-#nav button{border:0;background:none;color:var(--soft);font:600 .8rem Barlow,sans-serif;padding:8px 0 10px}
-#nav button span{display:block;font-size:1.35rem;line-height:1.3}
-#nav button[aria-current]{color:var(--a)}
-body:has(#nl-badge-frame) #nav{bottom:60px}
-</style>
 <nav id="nav">
-<button type="button" data-ke="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+<button type="button" data-ke="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Beranda</button>
 <button type="button" data-ke="prediksi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l5-5 3 3 6-7"/></svg>Prediksi</button>
 <button type="button" data-ke="fav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Favorit</button>
 <button type="button" data-ke="catatan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Catatan</button>
@@ -785,48 +704,6 @@ async function bukaFav(f){
 }
 buka('home');
 </script>
-<style>
-:root{--bg:#f2f4f8;--ink:#0f1834;--soft:#545f7d;--line:#e1e5ef;--navy:#14235c;--ok:#12703a;--okbg:#e4f5ea;--no:#b4232f;--nobg:#fdeaec}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--ink:#eef1f8;--soft:#a5aec9;--line:#27314f;--ok:#6ee7a0;--okbg:#123524;--no:#ff9aa2;--nobg:#3d1a22}}
-body{line-height:1.6;-webkit-font-smoothing:antialiased}
-header{padding:20px 20px 18px}
-header p{opacity:.85;line-height:1.45}
-.pilih{padding:12px 16px 16px;gap:4px 12px;background:var(--card)}
-label{font-size:.85rem;margin-top:8px}
-input,select{border-radius:12px;min-height:52px;font-weight:600}
-#home,#fav{max-width:640px}
-.kartu{border-radius:16px;padding:16px 18px;margin-bottom:10px}
-.kartu h2,#ft h2,#live h2,#hasil>h2{text-transform:none;font-size:1.3rem;line-height:1.25}
-.kartu p{margin:4px 0 0;color:var(--soft)}
-.tbl{border-radius:12px;min-height:48px}
-#home .tbl{background:var(--navy);border-color:var(--navy);color:#fff;font-size:1rem}
-.teams{border-radius:16px 16px 0 0}
-#hasil{border-radius:0 0 16px 16px;padding:16px}
-.prediksi{padding-bottom:4px}
-.prediksi h3{text-transform:none}
-.prediksi p{font-size:.95rem}
-#hasil h4{margin:24px 0 8px;padding-top:16px;border-top:1px solid var(--line);text-transform:none;font-size:1.15rem}
-.row{margin:14px 0}
-.row div:first-child{font-size:.98rem}
-.row b{font-variant-numeric:tabular-nums}
-.bar,.bar i{height:8px;border-radius:8px}
-.row em{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:20px}
-.row em.ya{background:var(--okbg);color:var(--ok)}
-.row em.tidak{background:var(--nobg);color:var(--no)}
-#ft,#live{border-radius:16px;padding:12px 16px}
-#ft article,#live article{padding:14px 0}
-#ft b,#live b{font-size:1.3rem}
-#ft article p,#live article p{font-size:.92rem;margin-top:6px}
-#ft article p.ya,#ft article p.tidak{padding:6px 10px;border-radius:8px}
-#ft p.ya{background:var(--okbg);color:var(--ok)}
-#ft p.tidak{background:var(--nobg);color:var(--no)}
-#ft h4,#ft h5{text-transform:none;font-size:1rem;margin:14px 0 2px;color:var(--ink)}
-#ft summary{margin-top:10px;padding:8px 0;font-weight:600;color:var(--a);cursor:pointer}
-#nav button{font-size:.8rem;padding:8px 0 10px}
-#nav svg{display:block;width:24px;height:24px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#nav button[aria-current] svg{background:#1f4fd81f;border-radius:14px;width:56px;height:30px;padding:3px 0}
-footer{color:var(--soft)}
-</style>
 <script>
 // rincian laga selesai dilipat supaya daftarnya ringkas
 const daftarFTAsli=daftarFT;
@@ -841,7 +718,6 @@ daftarFT=()=>{
   });
 };
 </script>
-<style>header{position:sticky;top:0;z-index:6}</style>
 <script>
 $('f').addEventListener('submit',()=>{
   const h=$('na').value,a=$('nb').value,H=$('hasil'),kotak=H.querySelector('.prediksi');
@@ -1275,30 +1151,5 @@ document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',(
   if(document.body.dataset.detail){history.back();delete document.body.dataset.detail;renderLaga();}
 }));
 </script>
-<style>
-#daftarLaga{margin:12px 0}
-.unggul{display:block;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-top:1px solid var(--line);padding:10px 0;font-family:inherit;font-size:.95rem}
-.unggul small{display:block;color:var(--soft)}
-body[data-detail] #unggulan,body:not([data-tab=prediksi]) #unggulan{display:none}
-body:not([data-tab=catatan]) #catatan{display:none}
-#catatan{max-width:608px;margin:16px auto;width:calc(100% - 32px);box-sizing:border-box}
-#tambahan table{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:8px}
-#tambahan th,#tambahan td{padding:6px 2px;text-align:center;border-bottom:1px solid var(--line)}
-#tambahan :is(th,td):nth-child(2){text-align:left}
-#tambahan .pilih-tim{background:#ffd23f33;font-weight:700}
-.temu small{display:block;color:var(--soft)}
-body:not([data-detail]) #tambahan,body:not([data-tab=prediksi]) #tambahan{display:none}
-.laga-baris{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
-.laga-baris button{border:0;background:none;color:var(--ink);font-family:inherit;cursor:pointer}
-.laga-buka{flex:1;text-align:left;padding:12px 14px;font-size:1rem}
-.laga-buka small{display:block;color:var(--soft)}
-.laga-baris .laga-bintang{min-width:56px;font-size:1.6rem;color:var(--a)}
-#kembali{display:none;margin:12px 16px}
-.hapus-semua{width:100%;margin-bottom:12px;border-color:var(--no);color:var(--no)}
-body:not([data-tab=prediksi]) :is(#daftarLaga,#kembali){display:none}
-body:not([data-detail]) :is(#f,#hasil){display:none!important}
-body[data-detail] :is(.pilih,#daftarLaga,#ft,#live){display:none!important}
-body[data-tab=prediksi][data-detail] #kembali{display:block}
-</style>
 </body>
 </html>
