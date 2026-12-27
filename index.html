@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#14235c">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Analisa Bola</title>
+<title>BolaMetrik</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:#edf1f7;--card:#fff;--ink:#101a33;--soft:#5b6784;--line:#dbe1ee;--a:#2449e0;--b:#e0487a;--hero:#14235c}
@@ -127,9 +127,9 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 </style>
 </head>
 <body>
-<div id="splash"><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle class="g" cx="50" cy="50" r="38"/><path class="g" d="M22 66 40 50 53 60 76 34M62 34H76V48"/></svg><b>Analisa Bola</b></div>
+<div id="splash"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2457e6"/><stop offset="1" stop-color="#0b1440"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm)"/><g fill="#fff"><rect x="120" y="290" width="68" height="100" rx="20" opacity=".55"/><rect x="222" y="232" width="68" height="158" rx="20" opacity=".8"/><rect x="324" y="200" width="68" height="190" rx="20"/></g><circle cx="358" cy="138" r="40" fill="#ffd23f"/><path d="M135 232 Q235 120 292 126" fill="none" stroke="#ffd23f" stroke-width="18" stroke-linecap="round" stroke-dasharray="2 36"/></svg><b>BolaMetrik</b></div>
 <main>
-<header><svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><circle class="g" cx="50" cy="50" r="38"/><path class="g" d="M22 66 40 50 53 60 76 34M62 34H76V48"/></svg><h1>Analisa Bola</h1><p>Pilih negara, liga, lalu laga. Statistik terisi otomatis.</p><button id="pasang" type="button" hidden style="width:auto;margin-top:12px;padding:10px 16px;border-radius:10px;background:#fff;color:#14235c">Pasang aplikasi</button></header>
+<header><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bm2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2457e6"/><stop offset="1" stop-color="#0b1440"/></linearGradient></defs><rect width="512" height="512" rx="120" fill="url(#bm2)"/><g fill="#fff"><rect x="120" y="290" width="68" height="100" rx="20" opacity=".55"/><rect x="222" y="232" width="68" height="158" rx="20" opacity=".8"/><rect x="324" y="200" width="68" height="190" rx="20"/></g><circle cx="358" cy="138" r="40" fill="#ffd23f"/><path d="M135 232 Q235 120 292 126" fill="none" stroke="#ffd23f" stroke-width="18" stroke-linecap="round" stroke-dasharray="2 36"/></svg><h1>BolaMetrik</h1><p>Prediksi sepak bola berbasis data.</p><button id="pasang" type="button" hidden style="width:auto;margin-top:12px;padding:10px 16px;border-radius:10px;background:#fff;color:#14235c">Pasang aplikasi</button></header>
 <div class="pilih">
 <label>Tanggal<input type="date" id="tanggal"></label>
 <label>Negara<select id="neg"></select></label>
@@ -152,14 +152,14 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 </form>
 <section id="hasil" aria-live="polite" hidden></section>
 <section id="home">
-<div class="kartu"><h2>Tentang aplikasi</h2><p>Analisa Bola memperkirakan peluang hasil laga dari statistik gol dengan model Poisson.</p></div>
+<div class="kartu"><h2>Tentang aplikasi</h2><p>BolaMetrik memperkirakan peluang hasil laga dari statistik gol dengan model Poisson.</p></div>
 <div class="kartu"><h2>Cara pakai</h2><p>Buka menu Prediksi, pilih tanggal, negara, dan liga, lalu ketuk laga untuk melihat analisanya. Ketuk bintang untuk menyimpan ke Favorit.</p></div>
 <div class="kartu"><h2>Sumber data</h2><p>ESPN (musim lalu dan musim ini), Wikipedia, openfootball, dan data tersimpan di aplikasi.</p></div>
 <div class="kartu"><h2>Catatan</h2><p>Hasilnya perkiraan statistik, bukan jaminan.</p></div>
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.1</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.2</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
