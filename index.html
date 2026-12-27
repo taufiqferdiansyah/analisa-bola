@@ -159,7 +159,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.17</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.18</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -213,7 +213,7 @@ isi($('neg'),'Pilih negara',Object.keys(DATA).map(n=>[n,n]));
 isi($('liga'),'Pilih liga',[]); isi(pilihLaga,'Pilih laga',[]);
 $('neg').onchange=()=>{minta++;kosongkan();$('info').textContent='';isi(pilihLaga,'Pilih laga',[]);
   isi($('liga'),'Pilih liga',Object.keys(DATA[$('neg').value]||{}).map(n=>[n,n]));};
-Object.assign(DATA,{Thailand:{'Thai League 1':{u:'',s:{},l:[]}},Jepang:{'J1 League':{u:'',s:{},l:[]}},'Arab Saudi':{'Saudi Pro League':{u:'',s:{},l:[]}},Jamaika:{'Jamaica Premier League':{u:'',s:{},l:[]}}});
+Object.assign(DATA,{Thailand:{'Thai League 1':{u:'',s:{},l:[]}},Jepang:{'J1 League':{u:'',s:{},l:[]}},'Arab Saudi':{'Saudi Pro League':{u:'',s:{},l:[]}}});
 isi($('neg'),'Pilih negara',Object.keys(DATA).map(n=>[n,n]));
 const TH=[['2026-12-26','Buriram United','Bangkok United'],['2026-12-26','PT Prachuap','Ayutthaya United'],['2026-12-26','Port','Uthai Thani'],['2026-12-26','Chiangrai United','Rayong'],['2026-12-27','Chonburi','Sukhothai'],['2026-12-27','Ratchaburi','Rasisalai United'],['2026-12-27','Sisaket United','Pattani'],['2026-12-27','BG Pathum United','Lamphun Warriors'],['2026-12-30','Buriram United','BG Pathum United'],['2026-12-30','Chiangrai United','Port'],['2027-01-03','BG Pathum United','Ratchaburi'],['2027-01-06','Buriram United','PT Prachuap']];
 DATA.Thailand['Thai League 1'].l=TH;
@@ -231,7 +231,7 @@ jadwal('2026-12-27','18:00',[['Ratchaburi','Rasisalai United']]);
 jadwal('2026-12-27','18:30',[['Sisaket United','Pattani']]);
 const jam=m=>{const w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]];return w?new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada';};
 const HALAMAN={'Super League':'2026–27 Super League (Indonesia)','Thai League 1':'2026–27 Thai League 1','J1 League':'2026–27 J1 League','Saudi Pro League':'2026–27 Saudi Pro League'};
-const KODE={'Jamaica Premier League':'jam.1','Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
+const KODE={'Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
 let minta=0;
 const tgl=d=>new Date(d).toLocaleDateString('en-CA');
 const SIMPANAN_BULAN=new Map(), ACARA=new Map(); // ACARA: data mentah ESPN per liga
@@ -474,7 +474,7 @@ async function pindai(){
   }));
   if(id!==pindaian) return;
   const jumlah=Object.values(DATA).filter(v=>Object.keys(v).some(l=>temu.has(l))).length;
-  temu.add('J1 League'); temu.add('Saudi Pro League'); temu.add('Jamaica Premier League'); // selalu tampil, walau tanpa laga di tanggal ini
+  temu.add('J1 League'); temu.add('Saudi Pro League'); // selalu tampil, walau tanpa laga di tanggal ini
   aktif=temu;
   const negara=Object.keys(DATA).filter(n=>ligaAktif(n).length);
   isi($('neg'),negara.length?'Pilih negara':'Tidak ada laga',negara.map(n=>[n,n]));
