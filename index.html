@@ -154,7 +154,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <section id="hasil" aria-live="polite" hidden></section>
 <section id="home">
 <div class="kartu"><h2>Tentang aplikasi</h2><p>Analisa Bola memperkirakan peluang hasil laga dari statistik gol dengan model Poisson.</p></div>
-<div class="kartu"><h2>Cara pakai</h2><p>Buka menu Prediksi, pilih tanggal, negara, liga, lalu laga. Laga bisa disimpan ke Favorit.</p></div>
+<div class="kartu"><h2>Cara pakai</h2><p>Buka menu Prediksi, pilih tanggal, negara, dan liga, lalu ketuk laga untuk melihat analisanya. Ketuk bintang untuk menyimpan ke Favorit.</p></div>
 <div class="kartu"><h2>Sumber data</h2><p>ESPN (musim lalu dan musim ini), Wikipedia, openfootball, dan data tersimpan di aplikasi.</p></div>
 <div class="kartu"><h2>Catatan</h2><p>Hasilnya perkiraan statistik, bukan jaminan.</p></div>
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
@@ -733,6 +733,10 @@ function daftarFav(){
   // urut tanggal lalu jam kick-off; yang belum ada jamnya di akhir tanggal itu
   const urut=f=>f.w?Date.parse(f.w):Infinity;
   favorit.sort((x,y)=>x.tanggal.localeCompare(y.tanggal)||(urut(x)===urut(y)?0:urut(x)-urut(y)));
+  tambah('button','Hapus semua ('+favorit.length+')',kotak,'tbl hapus-semua').onclick=()=>{
+    if(!confirm('Hapus semua '+favorit.length+' laga favorit?')) return;
+    favorit=[];simpanFav();daftarFav();cekBintang();renderLaga();
+  };
   favorit.forEach((f,i)=>{
     const k=tambah('article','',kotak,'kartu');
     tambah('h2',f.h+' vs '+f.a,k); tambah('p',f.negara+' · '+f.liga+' · '+f.tanggal+' · '+(f.w?new Date(f.w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada'),k);
@@ -749,7 +753,7 @@ async function bukaFav(f){
   $('liga').value=f.liga; await $('liga').onchange();
   const i=daftar.findIndex(m=>m[1]===f.h&&m[2]===f.a);
   if(i<0){$('info').textContent='Laga ini tidak ada di daftar jadwal lagi (mungkin sudah dimulai atau selesai).';return;}
-  $('laga').value=i; $('laga').onchange();
+  bukaDetail(i);
 }
 buka('home');
 </script>
@@ -876,5 +880,63 @@ $('f').addEventListener('submit',()=>{
   };
 })();
 </script>
+<script>
+// daftar laga (pengganti dropdown) dan halaman analisa
+$('laga').closest('label').hidden=true;
+const daftarLaga=document.createElement('section'); daftarLaga.id='daftarLaga';
+document.querySelector('.pilih').after(daftarLaga);
+const kembali=document.createElement('button'); kembali.type='button'; kembali.id='kembali'; kembali.className='tbl'; kembali.textContent='← Kembali ke daftar laga';
+$('f').before(kembali);
+function renderLaga(){
+  daftarLaga.replaceChildren();
+  if(!$('liga').value) return;
+  if($('laga').options.length<2){
+    const p=document.createElement('p'); p.className='kartu'; p.textContent=$('laga').options[0]?.textContent||'';
+    if(p.textContent!=='Pilih laga') daftarLaga.append(p);
+    return;
+  }
+  daftar.forEach((m,i)=>{
+    const baris=document.createElement('div'), buka_=document.createElement('button'), jamnya=document.createElement('small'), tim=document.createElement('b'), bt=document.createElement('button');
+    baris.className='laga-baris'; buka_.type=bt.type='button'; buka_.className='laga-buka'; bt.className='laga-bintang';
+    jamnya.textContent=jam(m); tim.textContent=m[1]+' vs '+m[2]; buka_.append(jamnya,tim);
+    buka_.onclick=()=>bukaDetail(i);
+    const data={tanggal:$('tanggal').value,negara:$('neg').value,liga:$('liga').value,h:m[1],a:m[2],w:m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||''};
+    const tandai=()=>{const ada=favorit.some(f=>sama(f,data));bt.textContent=ada?'★':'☆';bt.setAttribute('aria-pressed',ada);bt.setAttribute('aria-label',(ada?'Hapus dari':'Simpan ke')+' favorit: '+tim.textContent);};
+    bt.onclick=()=>{const n=favorit.findIndex(f=>sama(f,data));n<0?favorit.push(data):favorit.splice(n,1);simpanFav();tandai();cekBintang();};
+    tandai(); baris.append(buka_,bt); daftarLaga.append(baris);
+  });
+}
+new MutationObserver(renderLaga).observe($('laga'),{childList:true});
+let posisi=0;
+function bukaDetail(i){
+  posisi=scrollY;
+  $('laga').value=i; $('laga').onchange();
+  if($('hasil').hidden) return;
+  document.body.dataset.detail='1'; history.pushState({detail:1},''); scrollTo(0,0);
+}
+function tutupDetail(){
+  if(!document.body.dataset.detail) return;
+  delete document.body.dataset.detail; renderLaga(); scrollTo(0,posisi);
+}
+kembali.onclick=()=>history.back();
+addEventListener('popstate',tutupDetail);
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{
+  if(document.body.dataset.detail){history.back();delete document.body.dataset.detail;renderLaga();}
+}));
+</script>
+<style>
+#daftarLaga{margin:12px 0}
+.laga-baris{display:flex;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.laga-baris button{border:0;background:none;color:var(--ink);font-family:inherit;cursor:pointer}
+.laga-buka{flex:1;text-align:left;padding:12px 14px;font-size:1rem}
+.laga-buka small{display:block;color:var(--soft)}
+.laga-baris .laga-bintang{min-width:56px;font-size:1.6rem;color:var(--a)}
+#kembali{display:none;margin:12px 16px}
+.hapus-semua{width:100%;margin-bottom:12px;border-color:var(--no);color:var(--no)}
+body:not([data-tab=prediksi]) :is(#daftarLaga,#kembali){display:none}
+body:not([data-detail]) :is(#f,#hasil,#bintang){display:none!important}
+body[data-detail] :is(.pilih,#daftarLaga,#ft,#live){display:none!important}
+body[data-tab=prediksi][data-detail] #kembali{display:block}
+</style>
 </body>
 </html>
