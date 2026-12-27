@@ -159,7 +159,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.9</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.10</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -379,6 +379,12 @@ function tampil(sumber){
   isi(pilihLaga,daftar.length?'Pilih laga':'Tidak ada laga pada tanggal ini',daftar.map((m,i)=>[jam(m)+' · '+m[1]+' vs '+m[2],i]));
   $('info').textContent=sumber+(liga.n?' '+liga.n+' laga selesai terbaca.':' Hasil terakhir: '+liga.u+'.');
   const t=$('tanggal').value;
+  // tidak ada laga di tanggal ini: beri tahu tanggal terdekat berikutnya
+  if(!daftar.length){
+    const lanjut=liga.l.map(m=>m[0]).filter(d=>d>t).sort()[0];
+    if(lanjut) $('info').textContent+=' Laga berikutnya: '+new Date(lanjut+'T12:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})+'.';
+    else if(liga.l.length&&liga.l.every(m=>!m[0])) $('info').textContent+=' Jadwal bertanggal belum tersedia (ESPN gagal dimuat). Coba lagi nanti.';
+  }
   if($('liga').value==='J1 League'&&!daftar.length&&t>'2026-12-19'&&t<'2027-02-13') $('info').textContent='J1 League sedang libur musim dingin. Lanjut lagi 13 Februari 2027.';
 }
 $('liga').onchange=async()=>{
@@ -460,7 +466,7 @@ async function pindai(){
   }));
   if(id!==pindaian) return;
   const jumlah=Object.values(DATA).filter(v=>Object.keys(v).some(l=>temu.has(l))).length;
-  temu.add('J1 League'); // Jepang selalu tampil, walau sedang libur
+  temu.add('J1 League'); temu.add('Saudi Pro League'); // selalu tampil, walau tanpa laga di tanggal ini
   aktif=temu;
   const negara=Object.keys(DATA).filter(n=>ligaAktif(n).length);
   isi($('neg'),negara.length?'Pilih negara':'Tidak ada laga',negara.map(n=>[n,n]));
