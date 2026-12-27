@@ -159,7 +159,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.19</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.1</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -330,17 +330,8 @@ function rating(H,lanjut){
   const lelah=(t,d)=>d&&terakhir[t]&&Date.parse(d)-terakhir[t]<3456e5?.95:1;
   return (h,a,d)=>[mh*A(h)*D(a)*f(h,0)*f(a,6)*lelah(h,d), ma*A(a)*D(h)*f(a,4)*f(h,2)*lelah(a,d)];
 }
-// uji kedua model pada laga lalu; yang lanjutan dipakai hanya kalau lebih akurat
-function uji(H){
-  const nilai=[0,0], model={}; let n=0;
-  H.forEach(m=>{
-    const lalu=H.filter(x=>x.d.slice(0,10)<m.d.slice(0,10)); if(lalu.length<30) return;
-    const M=model[m.d.slice(0,10)]||(model[m.d.slice(0,10)]=[rating(lalu),rating(lalu,true)]);
-    M.forEach((r,v)=>{const [a,b]=r(m.h,m.a,m.d); nilai[v]+=m.i*Math.log(a||1e-6)-a+m.j*Math.log(b||1e-6)-b;});
-    n++;
-  });
-  return {n,lanjut:false};
-}
+// model lanjutan tidak dipakai: di uji mundur 1X2 tidak lebih akurat
+function uji(){ return {lanjut:false}; }
 // Liga Indonesia: tabel skor kandang-tandang di Wikipedia
 const WIKI='https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&redirects=1&origin=*&page='+'';
 const NAMA={'Arema':'Arema FC','Bali United':'Bali United','Bhayangkara Presisi':'Bhayangkara FC','Borneo Samarinda':'Borneo FC','Dewa United Banten':'Dewa United','Garudayaksa':'Garudayaksa FC','Isenmulang Kalteng':'Isenmulang Kalteng','Java United':'Java United','Madura United':'Madura United','Persebaya':'Persebaya Surabaya','Persib':'Persib Bandung','Persija':'Persija Jakarta','Persijap':'Persijap Jepara','Persik':'Persik Kediri','Persita':'Persita','PSIM':'PSIM Yogyakarta','PSM':'PSM Makassar','PSS':'PSS Sleman'};
@@ -535,7 +526,11 @@ function evaluasi(H,tgl){
   });
   // koreksi dipakai hanya kalau di laga lalu terbukti lebih dekat dengan gol asli
   const pakai=L.length>=20&&nilai[1]>nilai[0];
-  return {n:L.length,pakai,benar,riwayat:riwayat[pakai?1:0],f:pakai?faktor(S):[1,1]};
+  // khusus 1X2: [peluang menang kandang, seri, menang tandang] dan hasil asli (0,1,2)
+  const satu=L.map(r=>{const X=poisson(pakai?r.ka:r.a),Y=poisson(pakai?r.kb:r.b),p=[0,0,0];
+    X.forEach((x,i)=>Y.forEach((y,j)=>{p[i>j?0:i===j?1:2]+=x*y;}));
+    const n=p[0]+p[1]+p[2];return {p:p.map(v=>v/n),r:r.i>r.j?0:r.i===r.j?1:2};});
+  return {satu,n:L.length,pakai,benar,riwayat:riwayat[pakai?1:0],f:pakai?faktor(S):[1,1]};
 }
 // faktor = gol asli / perkiraan, diredam dan dibatasi 0,85 - 1,15
 function faktor(S){return [0,2].map(k=>Math.min(1.15,Math.max(.85,(S[k]+30)/(S[k+1]+30))));}
@@ -557,7 +552,9 @@ function pilih(xa,xb,h,a,lalu,m){
   }));
   pilih.semua=semua; // dipakai untuk menilai catatan
   const urut=semua.filter(o=>!m||o.kena(m)!==null).sort((x,y)=>y.p-x.p);
-  return [urut.find(o=>o.kat!==urut[0].kat),urut[0]];
+  // 1X2: kemenangan baru jadi Pilihan utama kalau peluangnya minimal 70%
+  const lain=urut.filter(o=>o.kat!==urut[0].kat);
+  return [lain.find(o=>!(/ menang$/.test(o.teks)&&o.p<.7))||lain[0],urut[0]];
 }
 const angka=v=>(v*100).toFixed(1).replace('.',',')+'%';
 function daftarFT(){
@@ -870,6 +867,12 @@ $('f').addEventListener('submit',()=>{
       k.textContent=kena+' benar dari '+n+' pilihan. Perkiraan rata-rata '+angka(jumlahP/n)+'.';
       isiUji.append(b,k);
     });
+    if(r.satu&&r.satu[0]){
+      const [n,kena,rps,n70,kena70]=r.satu, b=document.createElement('p'), k=document.createElement('p');
+      b.textContent='1X2 (semua laga): '+angka(kena/n); b.style.cssText='font-size:1.4rem;font-weight:700;color:var(--ink);margin-top:12px';
+      k.textContent=(n70?'Peluang 70% ke atas: '+angka(kena70/n70)+' dari '+n70+' laga. ':'')+'Skor meleset (RPS, makin kecil makin baik): '+(rps/n).toFixed(4).replace('.',',')+'.';
+      isiUji.append(b,k);
+    }
     const c=document.createElement('p'); c.textContent=r.liga+' liga, '+r.laga+' laga, diuji '+r.waktu+'.'; isiUji.append(c);
     tombol.textContent='Uji ulang';
   }
@@ -877,6 +880,7 @@ $('f').addEventListener('submit',()=>{
   tombol.onclick=async()=>{
     tombol.disabled=true;
     const total=[[0,0,0],[0,0,0]], daftarLiga=Object.values(KODE); let liga_=0, laga=0, ke=0;
+    const satu=[0,0,0,0,0];
     for(const kode of daftarLiga){
       tombol.textContent='Menguji liga '+(++ke)+' dari '+daftarLiga.length+'...';
       try{
@@ -884,6 +888,11 @@ $('f').addEventListener('submit',()=>{
         await new Promise(ok=>setTimeout(ok,30));
         const e=evaluasi(d.H,'9999'); if(!e.n) continue;
         liga_++; laga+=e.n;
+        e.satu.forEach(({p,r})=>{
+          const t=p.indexOf(Math.max(...p));
+          satu[0]++; satu[1]+=t===r; satu[2]+=((p[0]-(r===0))**2+(p[0]+p[1]-(r<2))**2)/2;
+          if(p[t]>=.7){satu[3]++; satu[4]+=t===r;}
+        });
         e.riwayat.filter(Boolean).forEach(r=>r.forEach(([p,hit],x)=>{
           if(x===0&&p<MIN[0]) return; // utama di bawah 60% dilewati
           total[x][0]+=hit?1:0; total[x][1]++; total[x][2]+=p;
@@ -892,7 +901,7 @@ $('f').addEventListener('submit',()=>{
     }
     tombol.disabled=false;
     if(!laga){tombol.textContent='Gagal memuat data. Coba lagi';return;}
-    const r={total,liga:liga_,laga,waktu:new Date().toLocaleDateString('id-ID')};
+    const r={total,satu,liga:liga_,laga,waktu:new Date().toLocaleDateString('id-ID')};
     tampilkan(r);
     try{localStorage.setItem(SIMPAN,JSON.stringify(r));}catch(e){}
   };
