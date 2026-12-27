@@ -671,7 +671,9 @@ function pasar(xa,xb,h,a,lalu){
     return L.length<3?null:[0,1].map(k=>L.reduce((n,m)=>n+((m.h===tim)===(k===0)?m.ci:m.cj),0)/L.length);};
   const x=rata(h),y=rata(a);let pojok=[],judul='Tendangan sudut';
   if(x&&y){
-    const total=(x[0]+y[1])/2+(y[0]+x[1])/2;let q=Math.exp(-total),bawah=q;
+    // perkiraan pojok terlalu menyebar: hanya 40% selisihnya dari rata-rata liga yang dipakai
+    const L=lalu.filter(m=>m.ci!=null&&m.cj!=null), mu=L.reduce((n,m)=>n+m.ci+m.cj,0)/L.length;
+    const total=mu+.4*((x[0]+y[1])/2+(y[0]+x[1])/2-mu);let q=Math.exp(-total),bawah=q;
     for(let k=1;k<=9;k++){q*=total/k;bawah+=q;}
     const c=m=>m.ci==null||m.cj==null?null:m.ci+m.cj;
     judul+=' (perkiraan '+total.toFixed(1)+')';
