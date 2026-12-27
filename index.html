@@ -1175,21 +1175,45 @@ function nilaiCatatan(){
   });
   if(berubah){simpanCatatan();tampilCatatan();}
 }
+// untung/rugi dengan taruhan rata 1 unit; hanya pilihan yang sudah dinilai dan diisi odds
+function hitungOdds(x){
+  let n=0,hasil=0;
+  catatan.forEach(c=>c.teks.forEach((t,k)=>{
+    const o=c.odds&&c.odds[k];
+    if(t[0]!==x||!o||!c.nilai||c.nilai[k]===null) return;
+    n++; hasil+=c.nilai[k]?o-1:-1;
+  }));
+  return n?(hasil>=0?'Untung ':'Rugi ')+Math.abs(hasil).toFixed(2).replace('.',',')+' unit dari '+n+' taruhan (ROI '+(100*hasil/n).toFixed(1).replace('.',',')+'%).':'Belum ada pilihan berodds yang sudah dinilai.';
+}
 function tampilCatatan(){
   kartuCatatan.replaceChildren();
   const el=(tag,teks)=>{const e=document.createElement(tag);e.textContent=teks;kartuCatatan.append(e);return e;};
   el('h2','Catatan prediksi');
-  ['Pilihan utama','Pilihan aman'].forEach((nama,x)=>{
+  const uang=['Pilihan utama','Pilihan aman'].map((nama,x)=>{
     const v=catatan.flatMap(c=>c.teks.map((t,k)=>t[0]===x&&c.nilai?c.nilai[k]:null)).filter(y=>y!==null);
     const b=v.filter(Boolean).length;
     el('p',nama+': '+(v.length?b+' benar dari '+v.length+' ('+Math.round(100*b/v.length)+'%)':'belum ada yang dinilai')+'.');
+    return el('p',hitungOdds(x));
   });
   catatan.slice(-15).reverse().forEach(c=>{
     el('h3',c.h+' vs '+c.a);
     el('small',c.tanggal+(c.skor?' · skor '+c.skor:' · menunggu hasil'));
-    c.teks.forEach(([x,teks],k)=>el('p',(!c.nilai||c.nilai[k]===null?'• ':c.nilai[k]?'✓ ':'✗ ')+teks));
+    c.teks.forEach(([x,teks,pel],k)=>{
+      el('p',(!c.nilai||c.nilai[k]===null?'• ':c.nilai[k]?'✓ ':'✗ ')+teks);
+      const label=el('label','Odds'+(pel?' (layak di atas '+(1/pel).toFixed(2).replace('.',',')+')':''));
+      const isian=document.createElement('input'); isian.inputMode='decimal'; isian.placeholder='contoh 1,35';
+      isian.value=c.odds&&c.odds[k]?String(c.odds[k]).replace('.',','):'';
+      // ringkasan saja yang diperbarui, supaya isian lain tidak kehilangan fokus
+      isian.onchange=()=>{
+        const o=Number(isian.value.trim().replace(',','.'));
+        (c.odds||(c.odds=[]))[k]=o>1&&o<100?o:null;
+        if(!c.odds[k]) isian.value='';
+        simpanCatatan(); uang.forEach((e,n)=>e.textContent=hitungOdds(n));
+      };
+      label.append(isian);
+    });
   });
-  el('small','Tercatat otomatis saat kamu membuka analisa sebelum kick-off. Dinilai saat liganya kamu buka lagi setelah laga selesai.');
+  el('small','Tercatat otomatis saat kamu membuka analisa sebelum kick-off. Dinilai saat liganya kamu buka lagi setelah laga selesai. Isi odds desimal dari bandarmu, sebaiknya sebelum laga mulai.');
 }
 tampilCatatan();
 let posisi=0;
