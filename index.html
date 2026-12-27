@@ -1187,6 +1187,30 @@ function hitungOdds(x,layakSaja){
   }));
   return n?(hasil>=0?'Untung ':'Rugi ')+Math.abs(hasil).toFixed(2).replace('.',',')+' unit dari '+n+' taruhan (ROI '+(100*hasil/n).toFixed(1).replace('.',',')+'%).':'Belum ada pilihan berodds yang sudah dinilai.';
 }
+// cadangan catatan ke file, dan pemulihan yang menggabungkan (tidak menghapus catatan yang ada)
+const kunciCatatan=c=>[c.liga,c.tanggal,c.h,c.a].join('|');
+function cadangkan(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(catatan)],{type:'application/json'}));
+  a.download='bolametrik-catatan-'+tgl(Date.now())+'.json';
+  document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function pulihkan(file){
+  let data;
+  try{data=JSON.parse(await file.text());}catch(e){data=null;}
+  const sah=c=>c&&['liga','tanggal','h','a'].every(k=>typeof c[k]==='string')&&Array.isArray(c.teks)&&c.teks.every(Array.isArray);
+  if(!Array.isArray(data)||!data.every(sah)) return 'File ini bukan cadangan catatan BolaMetrik.';
+  let baru=0;
+  data.forEach(d=>{
+    const c=catatan.find(x=>kunciCatatan(x)===kunciCatatan(d));
+    if(!c){catatan.push(d);baru++;return;}
+    // laga sudah ada: lengkapi yang masih kosong saja
+    if(!c.nilai&&d.nilai){c.nilai=d.nilai;c.skor=d.skor;}
+    (d.odds||[]).forEach((o,k)=>{if(o&&!(c.odds&&c.odds[k]))(c.odds||(c.odds=[]))[k]=o;});
+  });
+  catatan.sort((x,y)=>x.tanggal.localeCompare(y.tanggal));
+  simpanCatatan(); return 'Dipulihkan: '+baru+' catatan baru. Total '+catatan.length+'.';
+}
 function tampilCatatan(){
   kartuCatatan.replaceChildren();
   const el=(tag,teks)=>{const e=document.createElement(tag);e.textContent=teks;kartuCatatan.append(e);return e;};
@@ -1219,6 +1243,15 @@ function tampilCatatan(){
     });
   });
   el('small','Tercatat otomatis saat kamu membuka analisa sebelum kick-off. Dinilai saat liganya kamu buka lagi setelah laga selesai. Isi odds desimal dari bandarmu, sebaiknya sebelum laga mulai.');
+  const tombol=(teks,aksi)=>{const b=el('button',teks);b.type='button';b.className='tbl';b.style.cssText='display:block;width:100%;margin-top:12px';b.onclick=aksi;};
+  const pilihFile=document.createElement('input'); pilihFile.type='file'; pilihFile.accept='.json,application/json'; pilihFile.hidden=true;
+  pilihFile.onchange=async()=>{
+    if(!pilihFile.files[0]) return;
+    const pesan=await pulihkan(pilihFile.files[0]); tampilCatatan(); el('p',pesan);
+  };
+  tombol('Cadangkan catatan',cadangkan);
+  tombol('Pulihkan dari file',()=>pilihFile.click());
+  kartuCatatan.append(pilihFile);
 }
 tampilCatatan();
 let posisi=0;
