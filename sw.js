@@ -1,4 +1,4 @@
-const C='bolametrik-v1.2-c';
+const C='bolametrik-v1.2-d';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon-192.png','icon-512.png'])));});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C&&/^(analisa|bolametrik)-/.test(n)).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 // tampilkan dari cache dulu, perbarui di belakang layar

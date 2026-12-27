@@ -108,6 +108,7 @@ header{display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:14px;ali
 header .logo{grid-row:1/3;margin:0}
 header h1,header p{grid-column:2;max-width:none}
 main>:is(section,div,form,button){position:relative;z-index:1}
+.teams input[type=number]{appearance:textfield}.teams input::-webkit-inner-spin-button{display:none}
 </style>
 </head>
 <body>
@@ -745,7 +746,36 @@ async function bukaFav(f){
   if(i<0){$('info').textContent='Laga ini tidak ada di daftar jadwal lagi (mungkin sudah dimulai atau selesai).';return;}
   bukaDetail(i);
 }
-buka('home');
+// ingat tampilan terakhir supaya muat ulang tidak kembali ke Beranda
+history.scrollRestoration='manual';
+let terakhirDibuka=null; try{terakhirDibuka=JSON.parse(sessionStorage.getItem('bm-posisi'));}catch(e){}
+let memulihkan=!!terakhirDibuka;
+if(history.state&&history.state.detail) history.replaceState(null,'');
+buka(terakhirDibuka?terakhirDibuka.tab:'home');
+addEventListener('pagehide',()=>{
+  if(memulihkan) return; // jangan timpa dengan keadaan yang belum selesai dipulihkan
+  const detail=!!document.body.dataset.detail;
+  try{sessionStorage.setItem('bm-posisi',JSON.stringify({tab:document.body.dataset.tab,tanggal:$('tanggal').value,negara:$('neg').value,liga:$('liga').value,h:detail?$('na').value:'',a:detail?$('nb').value:'',y:scrollY}));}catch(e){}
+});
+// dijalankan setelah semua skrip siap
+addEventListener('load',async()=>{
+  const p=terakhirDibuka; if(!p) return;
+  let batal=false;
+  document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{batal=true;memulihkan=false;},{once:true}));
+  try{
+    $('tanggal').value=p.tanggal; await pindai();
+    if(batal||!p.negara) return;
+    $('neg').value=p.negara; $('neg').onchange();
+    if(!p.liga) return;
+    $('liga').value=p.liga; await $('liga').onchange();
+    if(batal) return;
+    const i=daftar.findIndex(m=>m[1]===p.h&&m[2]===p.a);
+    if(i>=0&&p.tab==='prediksi') bukaDetail(i);
+  }finally{
+    if(!batal) scrollTo(0,p.y||0);
+    memulihkan=false;
+  }
+});
 </script>
 <script>
 // rincian laga selesai dilipat supaya daftarnya ringkas
