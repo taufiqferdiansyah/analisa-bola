@@ -101,6 +101,13 @@ h4,h5{margin-top:24px}
 #nav{padding-top:4px;box-shadow:0 -4px 20px #06281c14;border:0}
 #nav svg{width:52px;height:28px;padding:3px 0;border-radius:14px}
 #nav button[aria-current] svg{background:var(--navy);color:#fff}
+
+/* header berada di dalam main: selebar layar, tidak terpotong */
+main{margin-top:0;padding-top:0}
+header{display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:14px;align-content:center;align-items:center;margin:0 -16px -44px;border-radius:0 0 24px 24px;padding:calc(24px + env(safe-area-inset-top)) 20px 68px}
+header .logo{grid-row:1/3;margin:0}
+header h1,header p{grid-column:2;max-width:none}
+main>:is(section,div,form,button){position:relative;z-index:1}
 </style>
 </head>
 <body>
