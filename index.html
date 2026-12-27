@@ -159,7 +159,7 @@ fieldset label:first-of-type input{font-size:1.25rem;text-transform:uppercase}
 <button type="button" class="tbl" data-ke="prediksi" style="width:100%">Mulai prediksi</button>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.2</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.3</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -292,7 +292,7 @@ function rating(H,lanjut){
   // model lanjutan: bobot laga terbaru (paruh 180 hari), kandang/tandang per tim, jeda istirahat
   const akhir=Math.max(...H.map(m=>Date.parse(m.d)||0));
   const W=m=>Math.pow(.5,(akhir-Date.parse(m.d))/(lanjut?15552e6:31536e6))||1;
-  const K=10, rata=k=>H.reduce((n,m)=>n+W(m)*m[k],0)/H.reduce((n,m)=>n+W(m),0), mh=rata('i'), ma=rata('j');
+  const K=16, rata=k=>H.reduce((n,m)=>n+W(m)*m[k],0)/H.reduce((n,m)=>n+W(m),0), mh=rata('i'), ma=rata('j');
   let att={}, def={};
   const A=t=>att[t]??1, D=t=>def[t]??1;
   for(let n=0;n<8;n++){
@@ -326,7 +326,7 @@ function uji(H){
     M.forEach((r,v)=>{const [a,b]=r(m.h,m.a,m.d); nilai[v]+=m.i*Math.log(a||1e-6)-a+m.j*Math.log(b||1e-6)-b;});
     n++;
   });
-  return {n,lanjut:n>=20&&nilai[1]>nilai[0]};
+  return {n,lanjut:false};
 }
 // Liga Indonesia: tabel skor kandang-tandang di Wikipedia
 const WIKI='https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&redirects=1&origin=*&page='+'';
@@ -471,7 +471,7 @@ pindai();
 <script>
 // laga selesai: prediksi dihitung hanya dari skor sebelum hari laga
 const kotakFT=document.createElement('section'); kotakFT.id='ft'; kotakFT.hidden=true; $('f').before(kotakFT);
-const MIN=[.55,.7];
+const MIN=[.6,.7];
 const kenaU=(i,j)=>[i>j,i===j,i<j,i+j>2,i+j<3,i>0&&j>0,!(i>0&&j>0)];
 const kenaA=(i,j)=>[i>=j,i<=j,i!==j,i+j>1,i+j<4];
 const namaU=(h,a)=>[h+' menang','Seri',a+' menang','Total gol di atas 2,5','Total gol di bawah 2,5','Kedua tim mencetak gol','Tidak kedua tim mencetak gol'];
@@ -554,7 +554,7 @@ function daftarFT(){
     const f=evaluasi(liga.H,hari).f, [xa,xb]=rating(lalu,liga.H.uji&&liga.H.uji.lanjut)(m.h,m.a,m.d).map((v,n)=>v*f[n]), {t,k,yakin}=tebak(xa,xb), {i,j}=m;
     pilih(xa,xb,m.h,m.a,lalu,m).forEach((o,x)=>{
       const kena=o.kena(m);
-      if(x===0&&o.p<.55){tambah('p','Utama: dilewati (di bawah 55%)',kartu);return;}
+      if(x===0&&o.p<MIN[0]){tambah('p','Utama: dilewati (di bawah 60%)',kartu);return;}
       tambah('p',(kena?'✓ ':'✗ ')+['Utama','Aman'][x]+': '+o.teks+' '+angka(o.p)+(kena?' (benar)':' (salah)'),kartu).className=kena?'ya':'tidak';
       n[x]++; benar[x]+=kena;
     });
@@ -659,7 +659,7 @@ $('f').addEventListener('submit',()=>{
   const persen=v=>Math.round(v/e.n*100)+'%';
   tulis('h4','Evaluasi dari laga sebelumnya');
   const U=liga.H.uji;
-  if(U) tulis('p',(U.lanjut?'Model lanjutan dipakai':'Model dasar dipakai')+' (kandang/tandang, laga terbaru, istirahat diuji pada '+U.n+' laga).');
+  if(U) tulis('p',(U.lanjut?'Model lanjutan dipakai':'Model dasar dipakai')+' (diuji pada '+U.n+' laga).');
   if(!e.n) tulis('p','Belum cukup laga selesai untuk dievaluasi.');
   else{
     tulis('p',e.n+' laga diuji. Tanpa koreksi: utama benar '+persen(e.benar[0][0])+', aman '+persen(e.benar[0][1])+'.');
@@ -677,7 +677,7 @@ $('f').addEventListener('submit',()=>{
   // baris yang sudah ada: 0-2 hasil akhir, 3-4 pasar ya/tidak, sisanya skor
   H.querySelectorAll('.row').forEach((r,n)=>{
     const v=parseFloat(r.querySelector('b').textContent);
-    if(n<3) label(r,nilai(v>=55,55),v>=55);
+    if(n<3) label(r,nilai(v>=60,60),v>=60);
     else if(n<5){const ok=Math.max(v,100-v)>=60;label(r,nilai(ok,60)+(ok?', pilih '+(v>=50?'Ya':'Tidak'):''),ok);}
   });
   pasar(xa,xb,h,a,(liga&&liga.H||[]).filter(m=>m.d<$('tanggal').value)).forEach(g=>{
@@ -819,10 +819,10 @@ $('f').addEventListener('submit',()=>{
   kotak.replaceChildren();
   pilih(xa,xb,h,a,(data||[]).filter(m=>m.d<tgl)).forEach((o,x)=>{
     const judul=document.createElement('h3'), isi=document.createElement('p');
-    const lewati=x===0&&o.p<.55;
+    const lewati=x===0&&o.p<MIN[0];
     judul.textContent=['Pilihan utama','Pilihan aman'][x]+': '+(lewati?'lewati':o.teks);
     const mirip=riwayat.map(r=>r[x]).filter(r=>Math.abs(r[0]-o.p)<=.05);
-    if(lewati){isi.textContent='Tidak ada pilihan lain yang mencapai 55%. Tertinggi: '+o.teks+', '+angka(o.p)+'.';kotak.append(judul,isi);return;}
+    if(lewati){isi.textContent='Tidak ada pilihan lain yang mencapai 60%. Tertinggi: '+o.teks+', '+angka(o.p)+'.';kotak.append(judul,isi);return;}
     isi.textContent='Peluang '+angka(o.p)+'. '+(mirip.length>=10?
       'Di laga lalu, peluang setara kena '+Math.round(mirip.filter(r=>r[1]).length/mirip.length*100)+'% dari '+mirip.length+' laga.':riwayat.length?'Hanya '+mirip.length+' laga lalu dengan peluang setara (minimal 10 untuk dinilai).':'Riwayat laga gagal dimuat. Periksa internet, lalu pilih liga lagi.');
     kotak.append(judul,isi);
@@ -862,7 +862,7 @@ $('f').addEventListener('submit',()=>{
         const e=evaluasi(d.H,'9999'); if(!e.n) continue;
         liga_++; laga+=e.n;
         e.riwayat.filter(Boolean).forEach(r=>r.forEach(([p,hit],x)=>{
-          if(x===0&&p<.55) return; // utama di bawah 55% dilewati
+          if(x===0&&p<MIN[0]) return; // utama di bawah 60% dilewati
           total[x][0]+=hit?1:0; total[x][1]++; total[x][2]+=p;
         }));
       }catch(err){console.warn(err);}
