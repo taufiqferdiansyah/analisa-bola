@@ -213,9 +213,15 @@ jadwal('2026-12-26','18:00',[['Buriram United','Bangkok United']]);
 jadwal('2026-12-26','18:30',[['PT Prachuap','Ayutthaya United']]);
 jadwal('2026-12-27','18:00',[['Ratchaburi','Rasisalai United']]);
 jadwal('2026-12-27','18:30',[['Sisaket United','Pattani']]);
+// Mesir: jadwal tersimpan (jam WIB); skor diambil dari Wikipedia
+const MESIR=[['2026-12-28','22:00',[['Al Mokawloon Al Arab','Abu Qir']]],['2026-12-29','01:00',[['Pyramids','Zamalek']]],
+  ['2026-12-29','22:00',[["Tala'ea El Gaish",'Ceramica Cleopatra'],['Wadi Degla','Asyut Petroleum']]],
+  ['2026-12-30','01:00',[['Modern Sport','Al Masry'],['ZED','Smouha']]]];
+DATA.Mesir={'Liga Primer Mesir':{u:'',s:{},l:MESIR.flatMap(([d,,L])=>L.map(([h,a])=>[d,h,a]))}};
+MESIR.forEach(x=>jadwal(...x));
 const jam=m=>{const w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]];return w?new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada';};
-const HALAMAN={'Super League':'2026–27 Super League (Indonesia)','Thai League 1':'2026–27 Thai League 1','J1 League':'2026–27 J1 League','Saudi Pro League':'2026–27 Saudi Pro League'};
-const KODE={'Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
+const HALAMAN={'Liga Primer Mesir':'2026–27 Egyptian Premier League','Super League':'2026–27 Super League (Indonesia)','Thai League 1':'2026–27 Thai League 1','J1 League':'2026–27 J1 League','Saudi Pro League':'2026–27 Saudi Pro League'};
+const KODE={'Liga Primer Mesir':'egy.1','Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
 let minta=0;
 const tgl=d=>new Date(d).toLocaleDateString('en-CA');
 const SIMPANAN_BULAN=new Map(), ACARA=new Map(); // ACARA: data mentah ESPN per liga
@@ -329,9 +335,10 @@ function rating(H,lanjut){
 function uji(){ return {lanjut:false}; }
 // Liga Indonesia: tabel skor kandang-tandang di Wikipedia
 const WIKI='https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&prop=text&redirects=1&origin=*&page='+'';
-const NAMA={'Arema':'Arema FC','Bali United':'Bali United','Bhayangkara Presisi':'Bhayangkara FC','Borneo Samarinda':'Borneo FC','Dewa United Banten':'Dewa United','Garudayaksa':'Garudayaksa FC','Isenmulang Kalteng':'Isenmulang Kalteng','Java United':'Java United','Madura United':'Madura United','Persebaya':'Persebaya Surabaya','Persib':'Persib Bandung','Persija':'Persija Jakarta','Persijap':'Persijap Jepara','Persik':'Persik Kediri','Persita':'Persita','PSIM':'PSIM Yogyakarta','PSM':'PSM Makassar','PSS':'PSS Sleman'};
+const NAMA={'Montakhab':'Petrojet','Abou Qir':'Abu Qir','Abu Qir':'Abu Qir','Asyut':'Asyut Petroleum','Al Mokawloon':'Al Mokawloon Al Arab',"Tala'ea":"Tala'ea El Gaish",'El Sharkia':'ENPPI','Ghazl':'Ghazl El Mahalla','El Qanah':'El Qanah','Arema':'Arema FC','Bali United':'Bali United','Bhayangkara Presisi':'Bhayangkara FC','Borneo Samarinda':'Borneo FC','Dewa United Banten':'Dewa United','Garudayaksa':'Garudayaksa FC','Isenmulang Kalteng':'Isenmulang Kalteng','Java United':'Java United','Madura United':'Madura United','Persebaya':'Persebaya Surabaya','Persib':'Persib Bandung','Persija':'Persija Jakarta','Persijap':'Persijap Jepara','Persik':'Persik Kediri','Persita':'Persita','PSIM':'PSIM Yogyakarta','PSM':'PSM Makassar','PSS':'PSS Sleman'};
 // musim-musim sebelumnya (tabel skor tanpa tanggal, diberi tanggal awal musim)
-const MUSIM_LALU={'Super League':[['2024-07-01','2024–25 Liga 1 (Indonesia)'],['2025-07-01','2025–26 Super League (Indonesia)']],
+const MUSIM_LALU={'Liga Primer Mesir':[['2024-07-01','2024–25 Egyptian Premier League'],['2025-07-01','2025–26 Egyptian Premier League']],
+  'Super League':[['2024-07-01','2024–25 Liga 1 (Indonesia)'],['2025-07-01','2025–26 Super League (Indonesia)']],
   'Thai League 1':[['2024-07-01','2024–25 Thai League 1'],['2025-07-01','2025–26 Thai League 1']],
   'Saudi Pro League':[['2024-07-01','2024–25 Saudi Pro League'],['2025-07-01','2025–26 Saudi Pro League']]};
 async function bacaTabel(judul){
