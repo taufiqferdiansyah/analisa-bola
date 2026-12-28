@@ -133,6 +133,7 @@ body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
 #catatan summary{font-size:.9rem}#catatan details>b{display:block;margin-top:8px;font-size:.9rem}
 .kepala{display:flex;justify-content:space-between;align-items:center}
 .status{padding:3px 10px;border-radius:99px;background:var(--bg);font-size:.75rem;font-weight:700;color:var(--soft)}
+#catatan .hapus{display:block;width:100%;margin-top:12px}
 #catatan h3{margin:6px 0 2px;font-size:1.1rem;color:var(--ink)}
 .pilihan{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
 .tanda{width:28px;height:28px;line-height:28px;border-radius:50%;text-align:center;font-weight:800;background:var(--bg)}.tanda.ya{background:var(--okbg)}.tanda.tidak{background:var(--nobg)}
@@ -1210,18 +1211,6 @@ async function periksaHasil(){
   }finally{sedangPeriksa=false;}
 }
 addEventListener('load',periksaHasil);
-// untung/rugi dengan taruhan rata 1 unit; hanya pilihan yang sudah dinilai dan diisi odds
-// odds x peluang > 1 berarti layak; keuntungan harapan di bawah 3% ditandai tipis
-const nilaiOdds=(o,pel)=>!o||!pel?'':o*pel<=1?'✗ Lewati: odds terlalu kecil.':o*pel<1.03?'✓ Layak, tapi sangat tipis.':'✓ Layak.';
-function hitungOdds(x,layakSaja){
-  let n=0,hasil=0;
-  catatan.forEach(c=>c.teks.forEach((t,k)=>{
-    const o=c.odds&&c.odds[k];
-    if(t[0]!==x||!o||!c.nilai||c.nilai[k]===null||(layakSaja&&!(o*t[2]>1))) return;
-    n++; hasil+=c.nilai[k]?o-1:-1;
-  }));
-  return n?(hasil>=0?'Untung ':'Rugi ')+Math.abs(hasil).toFixed(2).replace('.',',')+' unit dari '+n+' taruhan (ROI '+(100*hasil/n).toFixed(1).replace('.',',')+'%).':'Belum ada pilihan berodds yang sudah dinilai.';
-}
 // cadangan catatan ke file, dan pemulihan yang menggabungkan (tidak menghapus catatan yang ada)
 const kunciCatatan=c=>[c.liga,c.tanggal,c.h,c.a].join('|');
 function cadangkan(){
@@ -1275,6 +1264,14 @@ async function segarkanCatatan(hasil){
 let putaran=0;
 setInterval(()=>segarkanCatatan(++putaran%10===0),3e4);
 addEventListener('load',()=>segarkanCatatan(true));
+function tombolHapus(induk,teks,aksi){
+  const b=document.createElement('button'); b.type='button'; b.className='tbl hapus'; b.textContent=teks; let siap;
+  b.onclick=()=>{
+    if(siap){clearTimeout(siap);aksi();simpanCatatan();tampilCatatan();return;}
+    b.textContent='Ketuk lagi untuk menghapus'; siap=setTimeout(()=>{siap=0;b.textContent=teks;},4000);
+  };
+  induk.append(b);
+}
 function tampilCatatan(){
   kartuCatatan.replaceChildren();
   const el=(tag,teks,induk=kartuCatatan,kelas)=>{const e=document.createElement(tag);e.textContent=teks;if(kelas)e.className=kelas;induk.append(e);return e;};
@@ -1289,10 +1286,6 @@ function tampilCatatan(){
     el('small',v.length?n+' benar dari '+v.length:'Belum dinilai',kotak);
     return nama;
   });
-  const rinci=el('details','',atas); el('summary','Hitungan odds',rinci);
-  const baris=uang.map(nama=>{el('b',nama,rinci);return [el('p','',rinci),el('p','',rinci)];});
-  const ringkas=()=>baris.forEach(([semua,layak],x)=>{semua.textContent='Semua berodds: '+hitungOdds(x);layak.textContent='Hanya yang layak: '+hitungOdds(x,true);});
-  ringkas();
   if(!catatan.length) el('p','Belum ada catatan. Buka analisa laga sebelum kick-off, lalu pilihannya tercatat di sini.',el('div','',kartuCatatan,'kartu'));
   const waktu=c=>Date.parse(infoLaga(c).w||c.tanggal);
   catatan.slice(-15).sort((x,y)=>waktu(y)-waktu(x)).forEach(c=>{
@@ -1317,19 +1310,8 @@ function tampilCatatan(){
       el('span',n===null||n===undefined?'•':n?'✓':'✗',blok,'tanda'+(n===true?' ya':n===false?' tidak':''));
       const isi=el('div','',blok);
       el('small',uang[x]||'Pilihan',isi); el('b',teks,isi);
-      const label=el('label','Odds'+(pel?' · layak di atas '+(1/pel).toFixed(2).replace('.',','):''),isi);
-      const isian=document.createElement('input'); isian.inputMode='decimal'; isian.placeholder='isi';
-      isian.value=c.odds&&c.odds[k]?String(c.odds[k]).replace('.',','):'';
-      // ringkasan saja yang diperbarui, supaya isian lain tidak kehilangan fokus
-      isian.onchange=()=>{
-        const o=Number(isian.value.trim().replace(',','.'));
-        (c.odds||(c.odds=[]))[k]=o>1&&o<100?o:null;
-        if(!c.odds[k]) isian.value='';
-        simpanCatatan(); tanda.textContent=nilaiOdds(c.odds[k],pel); ringkas();
-      };
-      label.append(isian);
-      const tanda=el('small',nilaiOdds(c.odds&&c.odds[k],pel),isi);
     });
+    tombolHapus(kartu,'Hapus catatan ini',()=>{catatan.splice(catatan.indexOf(c),1);});
   });
   const bawah=el('div','',kartuCatatan,'kartu');
   el('h2','Cadangan',bawah);
@@ -1343,8 +1325,9 @@ function tampilCatatan(){
   tombol('Cadangkan',cadangkan);
   tombol('Pulihkan',()=>pilihFile.click());
   kartuCatatan.append(pilihFile);
+  if(catatan.length) tombolHapus(bawah,'Hapus semua catatan',()=>{catatan.length=0;});
   const bantu=el('details','',bawah); el('summary','Cara kerja catatan',bantu);
-  el('p','Tercatat otomatis saat kamu membuka analisa sebelum kick-off. Dinilai saat liganya kamu buka lagi setelah laga selesai. Isi odds desimal dari bandarmu, sebaiknya sebelum laga mulai.',bantu);
+  el('p','Tercatat otomatis saat kamu membuka analisa sebelum kick-off. Dinilai saat liganya kamu buka lagi setelah laga selesai.',bantu);
 }
 tampilCatatan();
 let posisi=0;
