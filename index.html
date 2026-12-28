@@ -1243,10 +1243,12 @@ document.addEventListener('click',e=>{if(e.target.closest('#nav [data-ke=catatan
 // jam dan status laga: dari catatan, jadwal tersimpan, atau data ESPN yang sudah dimuat
 function infoLaga(c){
   const tim=(e,sisi)=>e.competitions[0].competitors.find(x=>x.homeAway===sisi)?.team.displayName;
-  const ev=[...(ACARA.get(KODE[c.liga])?.values()||[])].find(e=>tim(e,'home')===c.h&&tim(e,'away')===c.a&&Math.abs(Date.parse(tgl(e.date))-Date.parse(c.tanggal))<=864e5);
+  const rapi=n=>String(n||'').normalize('NFD').toLowerCase().replace(/\b(f\.?c\.?|c\.?d\.?|s\.?c\.?)(?=\s|$)/g,'').replace(/[^a-z0-9]/g,'');
+  const ev=[...(ACARA.get(KODE[c.liga])?.values()||[])].find(e=>rapi(tim(e,'home'))===rapi(c.h)&&rapi(tim(e,'away'))===rapi(c.a)&&Math.abs(Date.parse(tgl(e.date))-Date.parse(c.tanggal))<=864e5);
   const w=c.w||KICK[c.tanggal+'|'+c.h+'|'+c.a]||ev?.date||'', lewat=Date.now()-Date.parse(w), st=ev?.status.type.state;
   return {w,live:!c.skor&&!c.nilai&&(st?st==='in':lewat>=0&&lewat<120*6e4)};
 }
+const labelWaktu=(c,w)=>c.tanggal+' · '+(w?'Kick-off '+new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada');
 function isiStatus(el,c,live){el.textContent=live?'LIVE':c.skor?'Skor '+c.skor:Date.parse(infoLaga(c).w)>Date.now()?'Belum mulai':'Menunggu hasil';el.classList.toggle('live',live);}
 // ambil jadwal ESPN untuk catatan yang belum punya jam atau sedang dimainkan
 async function lengkapiCatatan(){
@@ -1255,9 +1257,13 @@ async function lengkapiCatatan(){
 }
 async function segarkanCatatan(hasil){
   if(document.hidden||document.body.dataset.tab!=='catatan') return;
-  await lengkapiCatatan();
-  if(hasil) await periksaHasil();
-  if(!kartuCatatan.contains(document.activeElement)&&!kartuCatatan.querySelector('details[open]')) tampilCatatan();
+  const segar=()=>{
+    if(!kartuCatatan.contains(document.activeElement)&&!kartuCatatan.querySelector('details[open]')) return tampilCatatan();
+    // sedang dipakai: cukup perbarui jamnya
+    kartuCatatan.querySelectorAll('.status').forEach(el=>{const c=el.catatan;if(!c) return;const {w,live}=infoLaga(c);el.previousElementSibling.textContent=labelWaktu(c,w);isiStatus(el,c,live);});
+  };
+  await lengkapiCatatan(); segar();
+  if(hasil){await periksaHasil(); await lengkapiCatatan(); segar();}
 }
 let putaran=0;
 setInterval(()=>segarkanCatatan(++putaran%10===0),3e4);
@@ -1286,9 +1292,14 @@ function tampilCatatan(){
     const kartu=el('div','',kartuCatatan,'kartu laga-catatan'), kepala=el('div','',kartu,'kepala');
     const {w,live}=infoLaga(c);
     if(w&&!c.w){c.w=w;simpanCatatan();}
-    el('small',c.tanggal+' · '+(w?'Kick-off '+new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada'),kepala);
+    el('small',labelWaktu(c,w),kepala);
     const status=el('span','',kepala,'status'); status.catatan=c; isiStatus(status,c,live);
     el('h3',c.h+' vs '+c.a,kartu);
+    if(!w){
+      const label=el('label','Jam tidak ditemukan otomatis. Isi jam kick-off',kartu), isian=document.createElement('input');
+      isian.type='time'; label.append(isian);
+      isian.onblur=()=>{if(!isian.value) return;c.w=new Date(c.tanggal+'T'+isian.value).toISOString();simpanCatatan();tampilCatatan();};
+    }
     if(!c.nilai&&!live&&(w?Date.now()-Date.parse(w)>=120*6e4:c.tanggal<tgl(Date.now()))){
       const label=el('label','Hasil belum masuk? Isi skor akhir',kartu), skor=document.createElement('input');
       skor.placeholder='contoh 2-0'; label.append(skor);
