@@ -141,6 +141,8 @@ body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
 .dua .tbl{background:var(--bg);box-shadow:none}
 .status{white-space:nowrap}.kepala{gap:8px}
+.status.live,#live h2.live{background:#d11f2f;color:#fff}#live h2.live{display:inline-block;padding:2px 12px;border-radius:99px;font-size:.85rem;letter-spacing:.06em}
+.status.live::before{content:"● "}
 </style>
 </head>
 <body>
@@ -655,7 +657,7 @@ function daftarLive(){
   kotakLive.replaceChildren(); kotakLive.hidden=!L.length;
   if(!L.length) return;
   const tambah=(tag,teks,induk=kotakLive)=>{const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e;};
-  tambah('h2','Live');
+  tambah('h2','LIVE').className='live';
   L.forEach(m=>{
     const kartu=tambah('article',''), ada=m.i!==undefined;
     tambah('b',ada?m.h+' '+m.i+' - '+m.j+' '+m.a+' ('+m.menit+')':m.h+' vs '+m.a,kartu);
@@ -1238,7 +1240,25 @@ async function pulihkan(file){
   catatan.sort((x,y)=>x.tanggal.localeCompare(y.tanggal));
   simpanCatatan(); return 'Dipulihkan: '+baru+' catatan baru. Total '+catatan.length+'.';
 }
-document.addEventListener('click',e=>{if(e.target.closest('#nav [data-ke=catatan]')) tampilCatatan();});
+document.addEventListener('click',e=>{if(e.target.closest('#nav [data-ke=catatan]')){tampilCatatan();lengkapiCatatan().then(()=>{if(!kartuCatatan.contains(document.activeElement)) tampilCatatan();});}});
+// jam dan status laga: dari catatan, jadwal tersimpan, atau data ESPN yang sudah dimuat
+function infoLaga(c){
+  const tim=(e,sisi)=>e.competitions[0].competitors.find(x=>x.homeAway===sisi)?.team.displayName;
+  const ev=[...(ACARA.get(KODE[c.liga])?.values()||[])].find(e=>tim(e,'home')===c.h&&tim(e,'away')===c.a&&tgl(e.date)===c.tanggal);
+  const w=c.w||KICK[c.tanggal+'|'+c.h+'|'+c.a]||ev?.date||'', lewat=Date.now()-Date.parse(w), st=ev?.status.type.state;
+  return {w,live:!c.skor&&!c.nilai&&(st?st==='in':lewat>=0&&lewat<135*6e4)};
+}
+function isiStatus(el,c,live){el.textContent=live?'LIVE':c.skor?'Skor '+c.skor:'Menunggu hasil';el.classList.toggle('live',live);}
+// ambil jadwal ESPN untuk catatan yang belum punya jam atau sedang dimainkan
+async function lengkapiCatatan(){
+  const perlu=catatan.slice(-15).filter(c=>{const {w}=infoLaga(c);return KODE[c.liga]&&!c.nilai&&!c.skor?!w||Date.now()>=Date.parse(w):KODE[c.liga]&&!w;});
+  await Promise.allSettled(perlu.map(c=>ambilBulan(KODE[c.liga],c.tanggal.slice(0,7).replace('-',''))));
+}
+setInterval(async()=>{
+  if(document.hidden||document.body.dataset.tab!=='catatan') return;
+  await lengkapiCatatan();
+  kartuCatatan.querySelectorAll('.status').forEach(el=>{if(el.catatan) isiStatus(el,el.catatan,infoLaga(el.catatan).live);});
+},3e4);
 function tampilCatatan(){
   kartuCatatan.replaceChildren();
   const el=(tag,teks,induk=kartuCatatan,kelas)=>{const e=document.createElement(tag);e.textContent=teks;if(kelas)e.className=kelas;induk.append(e);return e;};
@@ -1260,12 +1280,12 @@ function tampilCatatan(){
   if(!catatan.length) el('p','Belum ada catatan. Buka analisa laga sebelum kick-off, lalu pilihannya tercatat di sini.',el('div','',kartuCatatan,'kartu'));
   catatan.slice(-15).reverse().forEach(c=>{
     const kartu=el('div','',kartuCatatan,'kartu laga-catatan'), kepala=el('div','',kartu,'kepala');
-    const w=c.w||KICK[c.tanggal+'|'+c.h+'|'+c.a]; // catatan lama: ambil dari jadwal yang sudah dimuat
+    const {w,live}=infoLaga(c);
     if(w&&!c.w){c.w=w;simpanCatatan();}
     el('small',c.tanggal+' · '+(w?'Kick-off '+new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada'),kepala);
-    el('span',c.skor?'Skor '+c.skor:'Menunggu hasil',kepala,'status');
+    const status=el('span','',kepala,'status'); status.catatan=c; isiStatus(status,c,live);
     el('h3',c.h+' vs '+c.a,kartu);
-    if(!c.nilai&&c.tanggal<=tgl(Date.now())){
+    if(!c.nilai&&!live&&c.tanggal<=tgl(Date.now())){
       const label=el('label','Hasil belum masuk? Isi skor akhir',kartu), skor=document.createElement('input');
       skor.placeholder='contoh 2-0'; label.append(skor);
       skor.onchange=()=>{const x=skor.value.trim().match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);if(!x){skor.value='';return;}beriNilai(c,{i:+x[1],j:+x[2]},[]);simpanCatatan();tampilCatatan();};
