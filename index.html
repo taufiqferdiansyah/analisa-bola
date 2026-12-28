@@ -213,12 +213,12 @@ jadwal('2026-12-26','18:00',[['Buriram United','Bangkok United']]);
 jadwal('2026-12-26','18:30',[['PT Prachuap','Ayutthaya United']]);
 jadwal('2026-12-27','18:00',[['Ratchaburi','Rasisalai United']]);
 jadwal('2026-12-27','18:30',[['Sisaket United','Pattani']]);
-// Mesir: jadwal tersimpan (jam WIB); skor diambil dari Wikipedia
-const MESIR=[['2026-12-28','22:00',[['Al Mokawloon Al Arab','Abu Qir']]],['2026-12-29','01:00',[['Pyramids','Zamalek']]],
-  ['2026-12-29','22:00',[["Tala'ea El Gaish",'Ceramica Cleopatra'],['Wadi Degla','Asyut Petroleum']]],
-  ['2026-12-30','01:00',[['Modern Sport','Al Masry'],['ZED','Smouha']]]];
-DATA.Mesir={'Liga Primer Mesir':{u:'',s:{},l:MESIR.flatMap(([d,,L])=>L.map(([h,a])=>[d,h,a]))}};
-MESIR.forEach(x=>jadwal(...x));
+// Mesir: jadwal putaran pertama (jam GMT), diubah ke tanggal dan jam perangkat
+const KLUB={"AH": "Al Ahly", "CE": "Ceramica Cleopatra", "EN": "ENPPI", "GH": "Ghazl El Mahalla", "GO": "El Gouna", "IT": "Al Ittihad", "MA": "Al Masry", "MO": "Modern Sport", "MK": "Al Mokawloon Al Arab", "NB": "National Bank of Egypt", "PE": "Petrojet", "PY": "Pyramids", "SM": "Smouha", "GA": "Tala'ea El Gaish", "WD": "Wadi Degla", "ZA": "Zamalek", "ZD": "ZED", "AQ": "Abu Qir", "AS": "Asyut Petroleum", "QA": "El Qanah"};
+DATA.Mesir={'Liga Primer Mesir':{u:'',s:{},l:"12-28 15 MK-AQ GO-GH;12-28 18 AH-IT QA-PE;12-29 15 GA-CE WD-AS;12-29 18 ZD-SM MO-MA;01-04 15 PY-MK;01-04 18 ZA-WD SM-MO;01-05 15 GO-AH;01-05 18 PE-EN GH-ZD;01-06 15 AQ-QA AS-GA;01-06 18 NB-IT MA-CE;01-26 15 MO-AQ CE-AS;01-26 18 IT-SM WD-GH;01-27 15 GA-GO EN-MA;01-27 18 ZD-ZA QA-PY;01-28 15 MK-NB;01-28 18 AH-PE;01-30 15 SM-WD;01-30 18 AQ-CE;01-31 15 ZA-MO GO-EN;01-31 18 MA-ZD PY-IT;02-01 15 AS-QA PE-MK;02-01 18 NB-AH GH-GA;02-04 15 EN-SM;02-04 18 MO-PY;02-05 15 IT-PE WD-GO;02-05 18 ZD-NB CE-ZA;02-06 15 QA-GH MK-AS;02-06 18 AH-MA GA-AQ;02-10 19:30 PY-AS GO-ZD NB-MO;02-11 19:30 AQ-PE GH-CE SM-QA ZA-EN;02-12 19:30 AH-GA MA-WD IT-MK;02-18 19:30 ZD-PY QA-ZA AS-GH;02-19 19:30 WD-AH PE-NB CE-GO;02-20 19:30 GA-MA EN-AQ MO-IT MK-SM".split(';').flatMap(b=>{
+  const [t,j,...laga]=b.split(' '), w=(t>'07'?'2026':'2027')+'-'+t+'T'+(j.length<3?j+':00':j)+':00Z', d=new Date(w).toLocaleDateString('en-CA');
+  return laga.map(x=>{const [h,a]=x.split('-').map(k=>KLUB[k]);KICK[d+'|'+h+'|'+a]=w;return [d,h,a];});
+})}};
 const jam=m=>{const w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]];return w?new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada';};
 const HALAMAN={'Liga Primer Mesir':'2026–27 Egyptian Premier League','Super League':'2026–27 Super League (Indonesia)','Thai League 1':'2026–27 Thai League 1','J1 League':'2026–27 J1 League','Saudi Pro League':'2026–27 Saudi Pro League'};
 const KODE={'Liga Primer Mesir':'egy.1','Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
@@ -375,9 +375,12 @@ async function ambilWiki(simpanan,nama){
   if(!l.length) l=sisa.map(([h,a])=>['',h,a,...xg(h,a)]);
   return {n:semua.length,s:{...simpanan.s,...s},l,H:semua};
 }
+const sudahMulai=m=>{const w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]];return !!w&&Date.now()>=Date.parse(w);};
+let sumberTerakhir='';
 function tampil(sumber){
-  daftar=liga.l.filter(m=>m[0]===$('tanggal').value);
-  isi(pilihLaga,daftar.length?'Pilih laga':'Tidak ada laga pada tanggal ini',daftar.map((m,i)=>[jam(m)+' · '+m[1]+' vs '+m[2],i]));
+  sumberTerakhir=sumber;
+  daftar=liga.l.filter(m=>m[0]===$('tanggal').value&&!sudahMulai(m));
+  isi(pilihLaga,daftar.length?'Pilih laga':liga.l.some(m=>m[0]===$('tanggal').value)?'Semua laga hari ini sudah dimulai':'Tidak ada laga pada tanggal ini',daftar.map((m,i)=>[jam(m)+' · '+m[1]+' vs '+m[2],i]));
   $('info').textContent=sumber+(liga.n?' '+liga.n+' laga selesai terbaca.':' Hasil terakhir: '+liga.u+'.');
   const t=$('tanggal').value;
   // tidak ada laga di tanggal ini: beri tahu tanggal terdekat berikutnya
@@ -618,7 +621,7 @@ function daftarLive(){
   const hari=$('tanggal').value;
   let L=(liga&&liga.live||[]).filter(m=>m.d===hari);
   // tanpa skor langsung: perkirakan dari jam kick-off tersimpan
-  if(liga&&!liga.live) L=(liga.l||[]).filter(m=>{const w=KICK[m[0]+'|'+m[1]+'|'+m[2]], lewat=Date.now()-Date.parse(w);return m[0]===hari&&lewat>=0&&lewat<2*36e5;}).map(m=>({h:m[1],a:m[2]}));
+  if(liga&&!liga.live) L=(liga.l||[]).filter(m=>{const w=KICK[m[0]+'|'+m[1]+'|'+m[2]], lewat=Date.now()-Date.parse(w);return m[0]===hari&&lewat>=0&&lewat<135*6e4;}).map(m=>({h:m[1],a:m[2]}));
   kotakLive.replaceChildren(); kotakLive.hidden=!L.length;
   if(!L.length) return;
   const tambah=(tag,teks,induk=kotakLive)=>{const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e;};
@@ -636,6 +639,11 @@ function daftarLive(){
 }
 const tampilFT=tampil; tampil=sumber=>{tampilFT(sumber);daftarLive();};
 const kosongkanFT=kosongkan; kosongkan=()=>{kosongkanFT();kotakLive.hidden=true;};
+// begitu kick-off lewat, pindahkan laga dari daftar ke kartu Live
+setInterval(()=>{
+  if(document.hidden||!liga||!$('liga').value||document.body.dataset.detail) return;
+  if(daftar.some(sudahMulai)) tampil(sumberTerakhir); else if(!liga.live) daftarLive();
+},3e4);
 // perbarui skor tiap 60 detik selama ada laga live
 setInterval(async()=>{
   if(document.hidden) return;
@@ -916,7 +924,7 @@ function renderUnggulan(){
     const kecil=document.createElement('small'), tebal=document.createElement('b');
     kecil.textContent=m[0]+' · '+m[1]+' vs '+m[2]; tebal.textContent=teks+' · '+Math.round(pel*100)+'%'; b.append(kecil,tebal);
     b.onclick=()=>{
-      $('tanggal').value=m[0]; tampil($('info').textContent);
+      $('tanggal').value=m[0]; tampil(sumberTerakhir);
       const i=daftar.findIndex(x=>x[1]===m[1]&&x[2]===m[2]); if(i>=0) bukaDetail(i);
     };
   });
