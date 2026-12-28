@@ -251,7 +251,8 @@ DATA.Mesir={'Liga Primer Mesir':{u:'',s:{},l:"12-28 15 MK-AQ GO-GH;12-28 18 AH-I
   const [t,j,...laga]=b.split(' '), w=(t>'07'?'2026':'2027')+'-'+t+'T'+(j.length<3?j+':00':j)+':00Z', d=new Date(w).toLocaleDateString('en-CA');
   return laga.map(x=>{const [h,a]=x.split('-').map(k=>KLUB[k]);KICK[d+'|'+h+'|'+a]=w;return [d,h,a];});
 })}};
-const jam=m=>{const w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]];return w?new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada';};
+const waktuLaga=m=>m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||infoLaga({liga:$('liga').value,tanggal:m[0],h:m[1],a:m[2]}).w;
+const jam=m=>{const w=waktuLaga(m);return w?new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada';};
 const HALAMAN={'Liga Primer Mesir':'2026–27 Egyptian Premier League','Super League':'2026–27 Super League (Indonesia)','Thai League 1':'2026–27 Thai League 1','J1 League':'2026–27 J1 League','Saudi Pro League':'2026–27 Saudi Pro League'};
 const KODE={'Liga Primer Mesir':'egy.1','Thai League 1':'tha.1','J1 League':'jpn.1','Saudi Pro League':'ksa.1','Super League':'idn.1','Premier League':'eng.1','Championship':'eng.2','La Liga':'esp.1','Serie A':'ita.1','Bundesliga':'ger.1','Ligue 1':'fra.1','Eredivisie':'ned.1','Primeira Liga':'por.1'};
 let minta=0;
@@ -312,6 +313,13 @@ function susun(M){
   });
   return {H:Object.assign(H.map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,ci:m.ci,cj:m.cj})),{uji:U}), live:M.filter(m=>m.live).map(m=>({d:tgl(m.d),h:m.h,a:m.a,i:m.i,j:m.j,menit:m.menit})), u:tgl(H[H.length-1].d), s, l:up.map(m=>[tgl(m.d),m.h,m.a,...xg(m.h,m.a,m.d),m.d])};
 }
+// jam setempat liga (openfootball) menjadi waktu pasti
+const ZONA={en:'Europe/London',es:'Europe/Madrid',it:'Europe/Rome',de:'Europe/Berlin',fr:'Europe/Paris',nl:'Europe/Amsterdam',pt:'Europe/Lisbon'};
+function keUTC(tanggal,jam,zona){
+  const t=Date.parse(tanggal+'T'+jam+':00Z');
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:zona,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(t).map(x=>[x.type,x.value]));
+  return new Date(2*t-Date.parse(p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':00Z')).toISOString();
+}
 // sumber cadangan: openfootball (GitHub), gratis tanpa kunci
 const OF={'Premier League':'en.1','Championship':'en.2','La Liga':'es.1','Serie A':'it.1','Bundesliga':'de.1','Ligue 1':'fr.1','Eredivisie':'nl.1','Primeira Liga':'pt.1'};
 async function ambilOF(nama){
@@ -322,7 +330,7 @@ async function ambilOF(nama){
     return (await res.json()).matches||[];
   }));
   return file.flat().map(m=>{const ft=m.score&&m.score.ft;
-    return {d:m.date+'T12:00:00',h:m.team1,a:m.team2,i:ft?ft[0]:0,j:ft?ft[1]:0,selesai:!!ft,akan:!ft,live:false,menit:'',ci:null,cj:null};
+    return {d:/^\d\d:\d\d$/.test(m.time)?keUTC(m.date,m.time,ZONA[OF[nama].slice(0,2)]):m.date+'T12:00:00',h:m.team1,a:m.team2,i:ft?ft[0]:0,j:ft?ft[1]:0,selesai:!!ft,akan:!ft,live:false,menit:'',ci:null,cj:null};
   }).sort((x,y)=>x.d.localeCompare(y.d));
 }
 // kekuatan serang/bertahan tiap tim, dihitung dari skor semua laga
@@ -407,7 +415,7 @@ async function ambilWiki(simpanan,nama){
   if(!l.length) l=sisa.map(([h,a])=>['',h,a,...xg(h,a)]);
   return {n:semua.length,s:{...simpanan.s,...s},l,H:semua};
 }
-const sudahMulai=m=>{const w=m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]];return !!w&&Date.now()>=Date.parse(w);};
+const sudahMulai=m=>{const w=waktuLaga(m);return !!w&&Date.now()>=Date.parse(w);};
 let sumberTerakhir='';
 function tampil(sumber){
   sumberTerakhir=sumber;
@@ -449,7 +457,7 @@ $('liga').onchange=async()=>{
   }catch(e){sebab='Koneksi ke ESPN gagal ('+e.message+').';}
   let sumber='Data terbaru dari ESPN.';
   if(!baru&&OF[nama]){
-    try{baru=susun(await ambilOF(nama));if(baru){baru.l=baru.l.map(x=>x.slice(0,5));sumber='Data cadangan dari openfootball (bisa terlambat diperbarui).';}}catch(e){console.warn(e);}
+    try{baru=susun(await ambilOF(nama));if(baru){baru.l=baru.l.map(x=>x[5].endsWith('T12:00:00')?x.slice(0,5):x);sumber='Data cadangan dari openfootball (bisa terlambat diperbarui).';}}catch(e){console.warn(e);}
   }
   if(id!==minta) return;
   liga=baru||simpanan;
@@ -942,7 +950,7 @@ function renderUnggulan(){
   if(!$('liga').value||!liga||!liga.l) return;
   const dari=tgl(Date.now()), sampai=tgl(Date.now()+7*864e5);
   const P=l=>{const p=[Math.exp(-l)];for(let k=1;k<11;k++)p[k]=p[k-1]*l/k;return p;};
-  const pilihan=liga.l.filter(m=>m[0]>=dari&&m[0]<=sampai&&m[3]!=null&&!(Date.parse(m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||'')<=Date.now())).map(m=>{
+  const pilihan=liga.l.filter(m=>m[0]>=dari&&m[0]<=sampai&&m[3]!=null&&!(Date.parse(waktuLaga(m)||'')<=Date.now())).map(m=>{
     const [xa,xb]=koreksi([m[3],m[4]]);
     const o=pilih(xa,xb,m[1],m[2],(liga.H||[]).filter(x=>x.d<m[0]))[0];
     return {m,teks:o.teks,pel:o.p};
@@ -976,7 +984,7 @@ function renderLaga(){
     baris.className='laga-baris'; buka_.type=bt.type='button'; buka_.className='laga-buka'; bt.className='laga-bintang';
     jamnya.textContent=jam(m); [m[1],m[2]].forEach(n=>{const x=document.createElement('span');x.textContent=n;tim.append(x);}); buka_.append(jamnya,tim);
     buka_.onclick=()=>bukaDetail(i);
-    const data={tanggal:$('tanggal').value,negara:$('neg').value,liga:$('liga').value,h:m[1],a:m[2],w:m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||''};
+    const data={tanggal:$('tanggal').value,negara:$('neg').value,liga:$('liga').value,h:m[1],a:m[2],w:waktuLaga(m)};
     const tandai=()=>{const ada=favorit.some(f=>sama(f,data));bt.textContent=ada?'★':'☆';bt.setAttribute('aria-pressed',ada);bt.setAttribute('aria-label',(ada?'Hapus dari':'Simpan ke')+' favorit: '+m[1]+' vs '+m[2]);};
     bt.onclick=()=>{const n=favorit.findIndex(f=>sama(f,data));n<0?favorit.push(data):favorit.splice(n,1);simpanFav();tandai();};
     tandai(); baris.append(buka_,bt); daftarLaga.append(baris);
@@ -1100,7 +1108,7 @@ function dataLain(h,a){
   }).catch(e=>console.warn(e));
   // cuaca di kota tuan rumah pada jam laga
   const kota=laga?.competitions[0].venue?.address?.city||KOTA[Object.keys(KOTA).find(k=>(h+' ').startsWith(k))];
-  const m=daftar.find(x=>x[1]===h&&x[2]===a), waktu=new Date(laga?.date||m?.[5]||KICK[m?.[0]+'|'+h+'|'+a]||'');
+  const m=daftar.find(x=>x[1]===h&&x[2]===a), waktu=new Date(laga?.date||(m?waktuLaga(m):''));
   const cuaca=el('p','Cuaca: '+(!kota?'kota laga tidak diketahui.':isNaN(waktu)?'jam laga belum ada.':'memuat…'));
   if(!kota||isNaN(waktu)) return;
   (async()=>{
@@ -1152,11 +1160,11 @@ document.querySelector('footer').before(kartuCatatan);
 function catatPilihan(m){
   const t=window.terakhir, tanggal=$('tanggal').value, liganya=$('liga').value;
   if(!t||!t.teks.length||t.h!==m[1]||t.a!==m[2]) return;
-  const jamnya=Date.parse(m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||'');
+  const jamnya=Date.parse(waktuLaga(m)||'');
   // tanpa jam, hanya laga besok dan seterusnya yang pasti belum mulai
   if(jamnya?Date.now()>=jamnya:tanggal<=tgl(Date.now())) return;
   if(catatan.some(c=>c.liga===liganya&&c.tanggal===tanggal&&c.h===t.h&&c.a===t.a)) return;
-  catatan.push({...t,liga:liganya,tanggal,w:m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||''}); simpanCatatan(); tampilCatatan();
+  catatan.push({...t,liga:liganya,tanggal,w:waktuLaga(m)}); simpanCatatan(); tampilCatatan();
 }
 // hasil yang sudah dipastikan, untuk laga yang sumber datanya belum memperbarui
 const HASIL={'2026-12-28|Al Mokawloon Al Arab|Abu Qir':[1,0],'2026-12-28|El Gouna|Ghazl El Mahalla':[0,1],'2026-12-28|Borneo FC|Madura United':[2,0]};
