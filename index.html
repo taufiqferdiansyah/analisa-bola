@@ -123,6 +123,23 @@ body[data-tab=home] #home{display:flex;flex-direction:column;gap:12px}
 .cara li span{color:var(--soft);font-size:.9rem}
 #home .tentang{padding-block:8px 16px}.tentang summary{color:var(--ink)}.tentang p{font-size:.9rem}
 #home .tentang .nota{margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:.8rem;text-align:center}
+
+/* catatan */
+#catatan{margin-block:0 12px;width:100%;max-width:none}
+body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
+#catatan .kartu{margin:0;padding:18px}#catatan p{margin:6px 0 0;font-size:.9rem}#catatan .kartu>p:only-child{margin:0}
+.petak{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}
+.petak>div{background:var(--bg);border-radius:14px;padding:12px}.petak b{display:block;font-size:1.9rem;line-height:1.25;color:var(--a)}
+#catatan summary{font-size:.9rem}#catatan details>b{display:block;margin-top:8px;font-size:.9rem}
+.kepala{display:flex;justify-content:space-between;align-items:center}
+.status{padding:3px 10px;border-radius:99px;background:var(--bg);font-size:.75rem;font-weight:700;color:var(--soft)}
+#catatan h3{margin:6px 0 2px;font-size:1.1rem;color:var(--ink)}
+.pilihan{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.tanda{width:28px;height:28px;line-height:28px;border-radius:50%;text-align:center;font-weight:800;background:var(--bg)}.tanda.ya{background:var(--okbg)}.tanda.tidak{background:var(--nobg)}
+.pilihan b{display:block}.pilihan label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+.pilihan input{width:84px;min-height:40px;margin:0;text-align:center;flex:none}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px}
+.dua .tbl{background:var(--bg);box-shadow:none}
 </style>
 </head>
 <body>
@@ -1127,7 +1144,7 @@ function rekap(semua){
 // catatan prediksi: disimpan sebelum kick-off, tidak pernah ditimpa
 let catatan=[]; try{catatan=JSON.parse(localStorage.getItem('bm-catatan'))||[];}catch(e){}
 const simpanCatatan=()=>{try{localStorage.setItem('bm-catatan',JSON.stringify(catatan));}catch(e){}};
-const kartuCatatan=document.createElement('section'); kartuCatatan.className='kartu'; kartuCatatan.id='catatan';
+const kartuCatatan=document.createElement('section');  kartuCatatan.id='catatan';
 document.querySelector('footer').before(kartuCatatan);
 function catatPilihan(m){
   const t=window.terakhir, tanggal=$('tanggal').value, liganya=$('liga').value;
@@ -1191,23 +1208,35 @@ async function pulihkan(file){
 }
 function tampilCatatan(){
   kartuCatatan.replaceChildren();
-  const el=(tag,teks)=>{const e=document.createElement(tag);e.textContent=teks;kartuCatatan.append(e);return e;};
-  el('h2','Catatan prediksi');
+  const el=(tag,teks,induk=kartuCatatan,kelas)=>{const e=document.createElement(tag);e.textContent=teks;if(kelas)e.className=kelas;induk.append(e);return e;};
+  const atas=el('div','',kartuCatatan,'kartu');
+  el('h2','Catatan prediksi',atas);
+  const petak=el('div','',atas,'petak');
   const uang=['Pilihan utama','Pilihan aman'].map((nama,x)=>{
     const v=catatan.flatMap(c=>c.teks.map((t,k)=>t[0]===x&&c.nilai?c.nilai[k]:null)).filter(y=>y!==null);
-    const b=v.filter(Boolean).length;
-    el('p',nama+': '+(v.length?b+' benar dari '+v.length+' ('+Math.round(100*b/v.length)+'%)':'belum ada yang dinilai')+'.');
-    return [el('p',''),el('p','')];
+    const n=v.filter(Boolean).length, kotak=el('div','',petak);
+    el('small',nama,kotak);
+    el('b',v.length?Math.round(100*n/v.length)+'%':'–',kotak);
+    el('small',v.length?n+' benar dari '+v.length:'Belum dinilai',kotak);
+    return nama;
   });
-  const ringkas=()=>uang.forEach(([semua,layak],x)=>{semua.textContent='Semua berodds: '+hitungOdds(x);layak.textContent='Hanya yang layak: '+hitungOdds(x,true);});
+  const rinci=el('details','',atas); el('summary','Hitungan odds',rinci);
+  const baris=uang.map(nama=>{el('b',nama,rinci);return [el('p','',rinci),el('p','',rinci)];});
+  const ringkas=()=>baris.forEach(([semua,layak],x)=>{semua.textContent='Semua berodds: '+hitungOdds(x);layak.textContent='Hanya yang layak: '+hitungOdds(x,true);});
   ringkas();
+  if(!catatan.length) el('p','Belum ada catatan. Buka analisa laga sebelum kick-off, lalu pilihannya tercatat di sini.',el('div','',kartuCatatan,'kartu'));
   catatan.slice(-15).reverse().forEach(c=>{
-    el('h3',c.h+' vs '+c.a);
-    el('small',c.tanggal+(c.skor?' · skor '+c.skor:' · menunggu hasil'));
+    const kartu=el('div','',kartuCatatan,'kartu laga-catatan'), kepala=el('div','',kartu,'kepala');
+    el('small',c.tanggal,kepala);
+    el('span',c.skor?'Skor '+c.skor:'Menunggu hasil',kepala,'status');
+    el('h3',c.h+' vs '+c.a,kartu);
     c.teks.forEach(([x,teks,pel],k)=>{
-      el('p',(!c.nilai||c.nilai[k]===null?'• ':c.nilai[k]?'✓ ':'✗ ')+teks);
-      const label=el('label','Odds'+(pel?' (layak di atas '+(1/pel).toFixed(2).replace('.',',')+')':''));
-      const isian=document.createElement('input'); isian.inputMode='decimal'; isian.placeholder='contoh 1,35';
+      const n=c.nilai?c.nilai[k]:null, blok=el('div','',kartu,'pilihan');
+      el('span',n===null||n===undefined?'•':n?'✓':'✗',blok,'tanda'+(n===true?' ya':n===false?' tidak':''));
+      const isi=el('div','',blok);
+      el('small',uang[x]||'Pilihan',isi); el('b',teks,isi);
+      const label=el('label','Odds'+(pel?' · layak di atas '+(1/pel).toFixed(2).replace('.',','):''),isi);
+      const isian=document.createElement('input'); isian.inputMode='decimal'; isian.placeholder='1,35';
       isian.value=c.odds&&c.odds[k]?String(c.odds[k]).replace('.',','):'';
       // ringkasan saja yang diperbarui, supaya isian lain tidak kehilangan fokus
       isian.onchange=()=>{
@@ -1217,19 +1246,23 @@ function tampilCatatan(){
         simpanCatatan(); tanda.textContent=nilaiOdds(c.odds[k],pel); ringkas();
       };
       label.append(isian);
-      const tanda=el('small',nilaiOdds(c.odds&&c.odds[k],pel));
+      const tanda=el('small',nilaiOdds(c.odds&&c.odds[k],pel),isi);
     });
   });
-  el('small','Tercatat otomatis saat kamu membuka analisa sebelum kick-off. Dinilai saat liganya kamu buka lagi setelah laga selesai. Isi odds desimal dari bandarmu, sebaiknya sebelum laga mulai.');
-  const tombol=(teks,aksi)=>{const b=el('button',teks);b.type='button';b.className='tbl';b.style.cssText='display:block;width:100%;margin-top:12px';b.onclick=aksi;};
+  const bawah=el('div','',kartuCatatan,'kartu');
+  el('h2','Cadangan',bawah);
+  const tombolan=el('div','',bawah,'dua');
+  const tombol=(teks,aksi)=>{const b=el('button',teks,tombolan,'tbl');b.type='button';b.onclick=aksi;};
   const pilihFile=document.createElement('input'); pilihFile.type='file'; pilihFile.accept='.json,application/json'; pilihFile.hidden=true;
   pilihFile.onchange=async()=>{
     if(!pilihFile.files[0]) return;
-    const pesan=await pulihkan(pilihFile.files[0]); tampilCatatan(); el('p',pesan);
+    const pesan=await pulihkan(pilihFile.files[0]); tampilCatatan(); el('p',pesan,kartuCatatan,'kartu');
   };
-  tombol('Cadangkan catatan',cadangkan);
-  tombol('Pulihkan dari file',()=>pilihFile.click());
+  tombol('Cadangkan',cadangkan);
+  tombol('Pulihkan',()=>pilihFile.click());
   kartuCatatan.append(pilihFile);
+  const bantu=el('details','',bawah); el('summary','Cara kerja catatan',bantu);
+  el('p','Tercatat otomatis saat kamu membuka analisa sebelum kick-off. Dinilai saat liganya kamu buka lagi setelah laga selesai. Isi odds desimal dari bandarmu, sebaiknya sebelum laga mulai.',bantu);
 }
 tampilCatatan();
 let posisi=0;
