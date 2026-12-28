@@ -467,6 +467,8 @@ $('liga').onchange=async()=>{
     try{baru=await ambilWiki(simpanan,nama);}catch(e){sebab='Gagal membaca Wikipedia ('+e.message+').';}
     if(id!==minta) return;
     liga=baru||simpanan;
+    await isiJamTSDB(nama,liga.l);
+    if(id!==minta) return;
     tampil(baru?'Data dari Wikipedia.':sebab+(simpanan.l.length?' Memakai data tersimpan.':''));
     if(!baru&&!simpanan.l.length){isi(pilihLaga,'Data tidak tersedia',[]);$('info').textContent=sebab;}
     return;
