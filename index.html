@@ -432,6 +432,25 @@ function tampil(sumber){
   }
   if($('liga').value==='J1 League'&&!daftar.length&&t>'2026-12-19'&&t<'2027-02-13') $('info').textContent='J1 League sedang libur musim dingin. Lanjut lagi 13 Februari 2027.';
 }
+// jam kick-off otomatis dari TheSportsDB (kunci umum 123, paket gratis maksimal 3 laga per hari)
+const TSDB={'Thai League 1':4743}, JAM_TSDB=new Map();
+async function isiJamTSDB(nama,laga){
+  const id=TSDB[nama], hari=$('tanggal').value;
+  const rapi=n=>String(n||'').normalize('NFD').toLowerCase().replace(/\b(f\.?c\.?|s\.?c\.?)(?=\s|$)/g,'').replace(/[^a-z0-9]/g,'');
+  const kosong=(laga||[]).filter(m=>m[0]===hari&&!m[5]&&!KICK[m[0]+'|'+m[1]+'|'+m[2]]);
+  if(!id||!kosong.length) return;
+  try{
+    if(!JAM_TSDB.has(id+hari)){
+      const r=await fetch('https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d='+hari+'&l='+id,{signal:AbortSignal.timeout(6000)});
+      if(!r.ok) throw new Error(r.status);
+      JAM_TSDB.set(id+hari,(await r.json()).events||[]);
+    }
+    kosong.forEach(m=>{
+      const e=JAM_TSDB.get(id+hari).find(e=>rapi(e.strHomeTeam)===rapi(m[1])&&rapi(e.strAwayTeam)===rapi(m[2]));
+      if(e?.strTimestamp) KICK[m[0]+'|'+m[1]+'|'+m[2]]=e.strTimestamp.slice(0,19)+'Z';
+    });
+  }catch(e){console.warn(e);}
+}
 $('liga').onchange=async()=>{
   const id=++minta, nama=$('liga').value; kosongkan(); isi(pilihLaga,'Pilih laga',[]);
   const simpanan=(DATA[$('neg').value]||{})[nama];
@@ -462,6 +481,8 @@ $('liga').onchange=async()=>{
   }
   if(id!==minta) return;
   liga=baru||simpanan;
+  await isiJamTSDB(nama,liga.l);
+  if(id!==minta) return;
   tampil(baru?sumber:sebab+(simpanan.l.length?' Memakai data tersimpan.':''));
 };
 pilihLaga.onchange=()=>{
