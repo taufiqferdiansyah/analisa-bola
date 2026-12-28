@@ -506,7 +506,6 @@ async function pindai(){
   }));
   if(id!==pindaian) return;
   const jumlah=Object.values(DATA).filter(v=>Object.keys(v).some(l=>temu.has(l))).length;
-  temu.add('J1 League'); temu.add('Saudi Pro League'); // selalu tampil, walau tanpa laga di tanggal ini
   aktif=temu;
   const negara=Object.keys(DATA).filter(n=>ligaAktif(n).length);
   isi($('neg'),negara.length?'Pilih negara':'Tidak ada laga',negara.map(n=>[n,n]));
