@@ -653,7 +653,7 @@ function daftarLive(){
   const hari=$('tanggal').value;
   let L=(liga&&liga.live||[]).filter(m=>m.d===hari);
   // tanpa skor langsung: perkirakan dari jam kick-off tersimpan
-  if(liga&&!liga.live) L=(liga.l||[]).filter(m=>{const w=KICK[m[0]+'|'+m[1]+'|'+m[2]], lewat=Date.now()-Date.parse(w);return m[0]===hari&&lewat>=0&&lewat<135*6e4;}).map(m=>({h:m[1],a:m[2]}));
+  if(liga&&!liga.live) L=(liga.l||[]).filter(m=>{const w=KICK[m[0]+'|'+m[1]+'|'+m[2]], lewat=Date.now()-Date.parse(w);return m[0]===hari&&lewat>=0&&lewat<120*6e4;}).map(m=>({h:m[1],a:m[2]}));
   kotakLive.replaceChildren(); kotakLive.hidden=!L.length;
   if(!L.length) return;
   const tambah=(tag,teks,induk=kotakLive)=>{const e=document.createElement(tag);e.textContent=teks;induk.append(e);return e;};
@@ -1159,7 +1159,7 @@ function catatPilihan(m){
   catatan.push({...t,liga:liganya,tanggal,w:m[5]||KICK[m[0]+'|'+m[1]+'|'+m[2]]||''}); simpanCatatan(); tampilCatatan();
 }
 // hasil yang sudah dipastikan, untuk laga yang sumber datanya belum memperbarui
-const HASIL={'2026-12-28|Borneo FC|Madura United':[2,0]};
+const HASIL={'2026-12-28|Al Mokawloon Al Arab|Abu Qir':[1,0],'2026-12-28|El Gouna|Ghazl El Mahalla':[0,1],'2026-12-28|Borneo FC|Madura United':[2,0]};
 function cariHasil(c,H){
   const th=+c.tanggal.slice(0,4)-(+c.tanggal.slice(5,7)<7?1:0);
   return (H||[]).find(x=>x.h===c.h&&x.a===c.a&&(x.d.slice(4,10)==='-07-01'?x.d>=th+'-07-01':Math.abs(Date.parse(x.d.slice(0,10))-Date.parse(c.tanggal))<=2*864e5));
@@ -1202,7 +1202,6 @@ async function periksaHasil(){
     if(tunggu.some(c=>c.nilai)){simpanCatatan();tampilCatatan();}
   }finally{sedangPeriksa=false;}
 }
-document.querySelector('#nav [data-ke=catatan]').addEventListener('click',periksaHasil);
 addEventListener('load',periksaHasil);
 // untung/rugi dengan taruhan rata 1 unit; hanya pilihan yang sudah dinilai dan diisi odds
 // odds x peluang > 1 berarti layak; keuntungan harapan di bawah 3% ditandai tipis
@@ -1240,25 +1239,29 @@ async function pulihkan(file){
   catatan.sort((x,y)=>x.tanggal.localeCompare(y.tanggal));
   simpanCatatan(); return 'Dipulihkan: '+baru+' catatan baru. Total '+catatan.length+'.';
 }
-document.addEventListener('click',e=>{if(e.target.closest('#nav [data-ke=catatan]')){tampilCatatan();lengkapiCatatan().then(()=>{if(!kartuCatatan.contains(document.activeElement)) tampilCatatan();});}});
+document.addEventListener('click',e=>{if(e.target.closest('#nav [data-ke=catatan]')){tampilCatatan();segarkanCatatan(true);}});
 // jam dan status laga: dari catatan, jadwal tersimpan, atau data ESPN yang sudah dimuat
 function infoLaga(c){
   const tim=(e,sisi)=>e.competitions[0].competitors.find(x=>x.homeAway===sisi)?.team.displayName;
-  const ev=[...(ACARA.get(KODE[c.liga])?.values()||[])].find(e=>tim(e,'home')===c.h&&tim(e,'away')===c.a&&tgl(e.date)===c.tanggal);
+  const ev=[...(ACARA.get(KODE[c.liga])?.values()||[])].find(e=>tim(e,'home')===c.h&&tim(e,'away')===c.a&&Math.abs(Date.parse(tgl(e.date))-Date.parse(c.tanggal))<=864e5);
   const w=c.w||KICK[c.tanggal+'|'+c.h+'|'+c.a]||ev?.date||'', lewat=Date.now()-Date.parse(w), st=ev?.status.type.state;
-  return {w,live:!c.skor&&!c.nilai&&(st?st==='in':lewat>=0&&lewat<135*6e4)};
+  return {w,live:!c.skor&&!c.nilai&&(st?st==='in':lewat>=0&&lewat<120*6e4)};
 }
-function isiStatus(el,c,live){el.textContent=live?'LIVE':c.skor?'Skor '+c.skor:'Menunggu hasil';el.classList.toggle('live',live);}
+function isiStatus(el,c,live){el.textContent=live?'LIVE':c.skor?'Skor '+c.skor:Date.parse(infoLaga(c).w)>Date.now()?'Belum mulai':'Menunggu hasil';el.classList.toggle('live',live);}
 // ambil jadwal ESPN untuk catatan yang belum punya jam atau sedang dimainkan
 async function lengkapiCatatan(){
   const perlu=catatan.slice(-15).filter(c=>{const {w}=infoLaga(c);return KODE[c.liga]&&!c.nilai&&!c.skor?!w||Date.now()>=Date.parse(w):KODE[c.liga]&&!w;});
   await Promise.allSettled(perlu.map(c=>ambilBulan(KODE[c.liga],c.tanggal.slice(0,7).replace('-',''))));
 }
-setInterval(async()=>{
+async function segarkanCatatan(hasil){
   if(document.hidden||document.body.dataset.tab!=='catatan') return;
   await lengkapiCatatan();
-  kartuCatatan.querySelectorAll('.status').forEach(el=>{if(el.catatan) isiStatus(el,el.catatan,infoLaga(el.catatan).live);});
-},3e4);
+  if(hasil) await periksaHasil();
+  if(!kartuCatatan.contains(document.activeElement)&&!kartuCatatan.querySelector('details[open]')) tampilCatatan();
+}
+let putaran=0;
+setInterval(()=>segarkanCatatan(++putaran%10===0),3e4);
+addEventListener('load',()=>segarkanCatatan(true));
 function tampilCatatan(){
   kartuCatatan.replaceChildren();
   const el=(tag,teks,induk=kartuCatatan,kelas)=>{const e=document.createElement(tag);e.textContent=teks;if(kelas)e.className=kelas;induk.append(e);return e;};
@@ -1278,14 +1281,15 @@ function tampilCatatan(){
   const ringkas=()=>baris.forEach(([semua,layak],x)=>{semua.textContent='Semua berodds: '+hitungOdds(x);layak.textContent='Hanya yang layak: '+hitungOdds(x,true);});
   ringkas();
   if(!catatan.length) el('p','Belum ada catatan. Buka analisa laga sebelum kick-off, lalu pilihannya tercatat di sini.',el('div','',kartuCatatan,'kartu'));
-  catatan.slice(-15).reverse().forEach(c=>{
+  const waktu=c=>Date.parse(infoLaga(c).w||c.tanggal);
+  catatan.slice(-15).sort((x,y)=>waktu(y)-waktu(x)).forEach(c=>{
     const kartu=el('div','',kartuCatatan,'kartu laga-catatan'), kepala=el('div','',kartu,'kepala');
     const {w,live}=infoLaga(c);
     if(w&&!c.w){c.w=w;simpanCatatan();}
     el('small',c.tanggal+' · '+(w?'Kick-off '+new Date(w).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'jam belum ada'),kepala);
     const status=el('span','',kepala,'status'); status.catatan=c; isiStatus(status,c,live);
     el('h3',c.h+' vs '+c.a,kartu);
-    if(!c.nilai&&!live&&c.tanggal<=tgl(Date.now())){
+    if(!c.nilai&&!live&&(w?Date.now()-Date.parse(w)>=120*6e4:c.tanggal<tgl(Date.now()))){
       const label=el('label','Hasil belum masuk? Isi skor akhir',kartu), skor=document.createElement('input');
       skor.placeholder='contoh 2-0'; label.append(skor);
       skor.onchange=()=>{const x=skor.value.trim().match(/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/);if(!x){skor.value='';return;}beriNilai(c,{i:+x[1],j:+x[2]},[]);simpanCatatan();tampilCatatan();};
@@ -1296,7 +1300,7 @@ function tampilCatatan(){
       const isi=el('div','',blok);
       el('small',uang[x]||'Pilihan',isi); el('b',teks,isi);
       const label=el('label','Odds'+(pel?' · layak di atas '+(1/pel).toFixed(2).replace('.',','):''),isi);
-      const isian=document.createElement('input'); isian.inputMode='decimal'; isian.placeholder='1,35';
+      const isian=document.createElement('input'); isian.inputMode='decimal'; isian.placeholder='isi';
       isian.value=c.odds&&c.odds[k]?String(c.odds[k]).replace('.',','):'';
       // ringkasan saja yang diperbarui, supaya isian lain tidak kehilangan fokus
       isian.onchange=()=>{
