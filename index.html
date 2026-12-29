@@ -1341,7 +1341,7 @@ function tampilCatatan(){
   halCatatan=Math.min(halCatatan,jumlahHal);
   try{sessionStorage.setItem('bm-tab-catatan',JSON.stringify([tabCatatan,halCatatan]));}catch(e){}
   // urut dari kick-off paling awal
-  tampak=[...dipilih].sort((x,y)=>waktu(x)-waktu(y)).slice((halCatatan-1)*PER_HAL,halCatatan*PER_HAL);
+  tampak=[...dipilih].sort((x,y)=>tabCatatan==='selesai'?waktu(y)-waktu(x):waktu(x)-waktu(y)).slice((halCatatan-1)*PER_HAL,halCatatan*PER_HAL);
   tampak.forEach(c=>{
     const kartu=el('div','',kartuCatatan,'kartu laga-catatan'), kepala=el('div','',kartu,'kepala');
     const {w,live}=infoLaga(c);
