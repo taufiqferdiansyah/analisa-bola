@@ -1302,6 +1302,7 @@ function tombolHapus(induk,teks,aksi){
   induk.append(b);
 }
 const PER_HAL=5; let halCatatan=1, tampak=[], tabCatatan='';
+try{const x=JSON.parse(sessionStorage.getItem('bm-tab-catatan'));if(x){tabCatatan=x[0];halCatatan=x[1];}}catch(e){}
 const TAB_CATATAN=[['belum','Belum mulai'],['live','Live'],['tunggu','Menunggu hasil'],['selesai','Selesai']];
 function statusCatatan(c){
   if(c.skor||c.nilai) return 'selesai';
@@ -1338,6 +1339,7 @@ function tampilCatatan(){
   }
   const jumlahHal=Math.max(1,Math.ceil(dipilih.length/PER_HAL));
   halCatatan=Math.min(halCatatan,jumlahHal);
+  try{sessionStorage.setItem('bm-tab-catatan',JSON.stringify([tabCatatan,halCatatan]));}catch(e){}
   // urut dari kick-off paling awal
   tampak=[...dipilih].sort((x,y)=>waktu(x)-waktu(y)).slice((halCatatan-1)*PER_HAL,halCatatan*PER_HAL);
   tampak.forEach(c=>{
@@ -1408,6 +1410,16 @@ addEventListener('popstate',tutupDetail);
 document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{
   if(document.body.dataset.detail){history.back();delete document.body.dataset.detail;renderLaga();}
 }));
+</script>
+<script>
+(()=>{
+  let tersimpan=null;
+  try{tersimpan=sessionStorage.getItem('bm-menu');}catch(e){}
+  const tombol=tersimpan&&document.querySelector('#nav [data-ke="'+tersimpan+'"]');
+  if(tombol) tombol.click();
+  new MutationObserver(()=>{try{sessionStorage.setItem('bm-menu',document.body.dataset.tab);}catch(e){}})
+    .observe(document.body,{attributes:true,attributeFilter:['data-tab']});
+})();
 </script>
 </body>
 </html>
