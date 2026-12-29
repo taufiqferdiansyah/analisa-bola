@@ -160,6 +160,13 @@ body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
 .saran b{font-size:1.05rem}.saran strong{font-size:1.4rem;color:var(--a)}
 .blok details{padding:0}.blok summary{padding:12px 0;list-style:none}.blok summary::after{content:"+";color:var(--a);font-size:1.3rem}.blok details[open] summary::after{content:"−"}
 #hasil .blok details .garis{margin:0;padding:6px 8px;font-weight:400}#hasil .blok details .garis.saranku{background:var(--bg);border-radius:8px;font-weight:700}
+#ft,#live{display:none!important}
+.laga-lewat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:10px}
+.laga-lewat>summary{color:var(--ink);display:flex;align-items:center;gap:14px;padding:14px 0;list-style:none;font-weight:400}
+.laga-lewat>summary small{flex:none;width:58px;padding:8px 2px;text-align:center;font-weight:700;border-radius:10px;background:var(--bg);color:var(--soft)}
+.laga-lewat>summary small.live{background:#d11f2f;color:#fff}
+.laga-lewat>summary b{flex:1;min-width:0}.laga-lewat>summary b span{display:flex;justify-content:space-between;gap:10px}.laga-lewat em{font-style:normal}
+.laga-lewat>summary::after{content:"+";color:var(--a);font-size:1.3rem}.laga-lewat[open]>summary::after{content:"−"}
 </style>
 </head>
 <body>
@@ -750,14 +757,15 @@ const kosongkanFT=kosongkan; kosongkan=()=>{kosongkanFT();kotakLive.hidden=true;
 // begitu kick-off lewat, pindahkan laga dari daftar ke kartu Live
 setInterval(()=>{
   if(document.hidden||!liga||!$('liga').value||document.body.dataset.detail) return;
-  if(daftar.some(sudahMulai)) tampil(sumberTerakhir); else if(!liga.live) daftarLive();
+  if(daftar.some(sudahMulai)) tampil(sumberTerakhir); else if(!liga.live&&!daftarLaga.querySelector('details[open]')){daftarLive();renderLaga();}
 },3e4);
 // perbarui skor tiap 60 detik selama ada laga live
 setInterval(async()=>{
   if(document.hidden) return;
-  if(document.hidden||kotakLive.hidden||!liga||!liga.live) return;
+  if(!$('liga').value||kotakLive.hidden&&!daftarLaga.querySelector('.live')||!liga||!liga.live) return;
+  if(daftarLaga.querySelector('details[open]')) return;
   const id=minta, nama=$('liga').value;
-  try{const baru=susun(await ambil(KODE[nama])); if(baru&&id===minta){liga=baru;daftarLive();daftarFT();}}catch(e){}
+  try{const baru=susun(await ambil(KODE[nama])); if(baru&&id===minta){liga=baru;daftarLive();daftarFT();renderLaga();}}catch(e){}
 },60000);
 </script>
 <script>
@@ -1029,9 +1037,26 @@ function renderLaga(){
   renderUnggulan();
   daftarLaga.replaceChildren();
   if(!$('liga').value) return;
-  if(pilihLaga.options.length<2){
+  const hari=$('tanggal').value, sama2=(x,h,a)=>x.h===h&&x.a===a;
+  const selesai=(liga&&liga.H||[]).filter(m=>m.d===hari), live=(liga&&liga.live||[]).filter(m=>m.d===hari);
+  // sudah kick-off tetapi belum ada hasil di data
+  const jalan=(liga&&liga.l||[]).filter(m=>m[0]===hari&&sudahMulai(m)&&![...selesai,...live].some(x=>sama2(x,m[1],m[2])))
+    .map(m=>({h:m[1],a:m[2],tunggu:Date.now()-Date.parse(waktuLaga(m))>=120*6e4}));
+  const kartu=(induk,h,a)=>[...induk.querySelectorAll('article')].find(k=>k.querySelector('b').textContent.startsWith(h+' '));
+  const lewat=(m,status,isi_)=>{
+    const d=document.createElement('details'), r=document.createElement('summary'), st=document.createElement('small'), tim=document.createElement('b');
+    d.className='laga-lewat'; st.textContent=status; if(status.startsWith('LIVE')) st.className='live';
+    [[m.h,m.i],[m.a,m.j]].forEach(([n,g])=>{const x=document.createElement('span'),y=document.createElement('em');x.textContent=n;y.textContent=g??'';x.append(y);tim.append(x);});
+    r.append(st,tim); d.append(r);
+    if(isi_) [...isi_.children].slice(1).forEach(c=>d.append(c.cloneNode(true)));
+    else{const p=document.createElement('p');p.textContent='Skor belum tersedia.';d.append(p);}
+    daftarLaga.append(d);
+  };
+  [...live,...jalan.filter(m=>!m.tunggu)].forEach(m=>lewat(m,'LIVE'+(m.menit?' '+m.menit:''),kartu(kotakLive,m.h,m.a)));
+  jalan.filter(m=>m.tunggu).forEach(m=>lewat(m,'Tunggu hasil'));
+  if(!daftar.length&&!daftarLaga.children.length&&!selesai.length){
     const p=document.createElement('p'); p.className='kartu'; p.textContent=pilihLaga.options[0]?.textContent||'';
-    if(p.textContent!=='Pilih laga') daftarLaga.append(p);
+    if(p.textContent&&p.textContent!=='Pilih laga') daftarLaga.append(p);
     return;
   }
   daftar.forEach((m,i)=>{
@@ -1042,8 +1067,10 @@ function renderLaga(){
     const data={tanggal:$('tanggal').value,negara:$('neg').value,liga:$('liga').value,h:m[1],a:m[2],w:waktuLaga(m)};
     const tandai=()=>{const ada=favorit.some(f=>sama(f,data));bt.textContent=ada?'★':'☆';bt.setAttribute('aria-pressed',ada);bt.setAttribute('aria-label',(ada?'Hapus dari':'Simpan ke')+' favorit: '+m[1]+' vs '+m[2]);};
     bt.onclick=()=>{const n=favorit.findIndex(f=>sama(f,data));n<0?favorit.push(data):favorit.splice(n,1);simpanFav();tandai();};
-    tandai(); baris.append(buka_,bt); daftarLaga.append(baris);
+    tandai(); baris.append(buka_,bt);
+    daftarLaga.append(baris);
   });
+  selesai.forEach(m=>lewat(m,'FT',kartu(kotakFT,m.h,m.a)));
 }
 new MutationObserver(renderLaga).observe(pilihLaga,{childList:true});
 const tambahan=document.createElement('section'); tambahan.id='tambahan';
