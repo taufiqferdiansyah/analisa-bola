@@ -1343,7 +1343,7 @@ function tampilCatatan(){
     });
     tombolHapus(kartu,'Hapus catatan ini',()=>{catatan.splice(catatan.indexOf(c),1);});
   });
-  if(jumlahHal>1){
+  if(catatan.length){
     const nav=el('nav','',kartuCatatan,'halaman'); nav.setAttribute('aria-label','Halaman catatan');
     const tbl=(teks,ke)=>{const b=el('button',teks,nav,'tbl');b.type='button';b.disabled=ke<1||ke>jumlahHal;
       b.onclick=()=>{halCatatan=ke;tampilCatatan();scrollTo(0,0);segarkanCatatan(false);};};
