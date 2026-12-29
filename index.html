@@ -151,6 +151,15 @@ body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
 .status{white-space:nowrap}.kepala{gap:8px}
 .status.live,#live h2.live{background:#d11f2f;color:#fff}#live h2.live{display:inline-block;padding:2px 12px;border-radius:99px;font-size:.85rem;letter-spacing:.06em}
 .status.live::before{content:"● "}
+#hasil{background:none;box-shadow:none;padding:0}#hasil>:not(.prediksi,small){display:none}#hasil>small{display:block;text-align:center;color:var(--soft);padding:0 12px}
+#hasil .prediksi{background:none;padding:0;text-align:left}#hasil .prediksi.blok{background:var(--card);padding:16px}
+.blok{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+#hasil .blok h3{margin:0 0 6px;font-size:1.1rem;color:var(--ink)}#hasil .blok p{margin:4px 0}
+.saran{padding:12px 0;border-top:1px solid var(--line)}.saran span,.ket{display:block;font-size:.85rem;color:var(--soft)}
+.saran div,.garis,.blok summary{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.saran b{font-size:1.05rem}.saran strong{font-size:1.4rem;color:var(--a)}
+.blok details{padding:0}.blok summary{padding:12px 0;list-style:none}.blok summary::after{content:"+";color:var(--a);font-size:1.3rem}.blok details[open] summary::after{content:"−"}
+#hasil .blok details .garis{margin:0;padding:6px 8px;font-weight:400}#hasil .blok details .garis.saranku{background:var(--bg);border-radius:8px;font-weight:700}
 </style>
 </head>
 <body>
@@ -165,14 +174,14 @@ body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
 <form id="f">
   <div class="teams">
     <fieldset><legend>Tuan rumah</legend>
-      <label>Nama tim<input readonly id="na" required></label>
-      <label>Rata-rata gol dicetak<input readonly id="ga" type="number" step="0.01" min="0" max="10" required></label>
-      <label>Rata-rata gol kebobolan<input readonly id="ka" type="number" step="0.01" min="0" max="10" required></label>
+      <label><input readonly id="na" required></label>
+      <label>Gol per laga<input readonly id="ga" type="number" step="0.01" min="0" max="10" required></label>
+      <label>Kebobolan per laga<input readonly id="ka" type="number" step="0.01" min="0" max="10" required></label>
     </fieldset>
     <fieldset><legend>Tamu</legend>
-      <label>Nama tim<input readonly id="nb" required></label>
-      <label>Rata-rata gol dicetak<input readonly id="gb" type="number" step="0.01" min="0" max="10" required></label>
-      <label>Rata-rata gol kebobolan<input readonly id="kb" type="number" step="0.01" min="0" max="10" required></label>
+      <label><input readonly id="nb" required></label>
+      <label>Gol per laga<input readonly id="gb" type="number" step="0.01" min="0" max="10" required></label>
+      <label>Kebobolan per laga<input readonly id="kb" type="number" step="0.01" min="0" max="10" required></label>
     </fieldset>
   </div>
 </form>
@@ -183,7 +192,7 @@ body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
 <div class="kartu tentang"><details><summary>Sumber data</summary><p>ESPN, Wikipedia, openfootball, dan jadwal yang tersimpan di aplikasi.</p></details><p class="nota">Hasilnya perkiraan statistik, bukan jaminan.</p></div>
 </section>
 <section id="fav"></section>
-<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.2</footer>
+<footer style="text-align:center;padding:24px 16px 80px;font-size:.8rem;color:var(--soft)">© 2026 by Taufiq Ferdiyansyah, S.Kom<br>Versi 1.4</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -776,35 +785,6 @@ function pasar(xa,xb,h,a,lalu){
   hasil.push({judul,total:hasilTotal,opsi:pojok,kosong:'Data sepak pojok tidak tersedia.'});
   return hasil;
 }
-$('f').addEventListener('submit',()=>{
-  if(!xgm||!liga||!liga.H) return;
-  const e=evaluasi(liga.H,$('tanggal').value), box=document.createElement('div');
-  const tulis=(tag,teks)=>{const x=document.createElement(tag);x.textContent=teks;box.append(x);};
-  const persen=v=>Math.round(v/e.n*100)+'%';
-  tulis('h4','Evaluasi dari laga sebelumnya');
-  const U=liga.H.uji;
-  if(U) tulis('p',(U.lanjut?'Model lanjutan dipakai':'Model dasar dipakai')+' (diuji pada '+U.n+' laga).');
-  if(!e.n) tulis('p','Belum cukup laga selesai untuk dievaluasi.');
-  else{
-    tulis('p',e.n+' laga diuji. Tanpa koreksi: utama benar '+persen(e.benar[0][0])+', aman '+persen(e.benar[0][1])+'.');
-    tulis('p','Dengan koreksi: utama benar '+persen(e.benar[1][0])+', aman '+persen(e.benar[1][1])+'.');
-    tulis('p',e.pakai?'Koreksi dipakai: gol tuan rumah ×'+e.f[0].toFixed(2)+', tamu ×'+e.f[1].toFixed(2)+'.':'Koreksi tidak dipakai karena belum terbukti lebih akurat.');
-  }
-  $('hasil').insertBefore(box,$('hasil').querySelector('small'));
-});
-$('f').addEventListener('submit',()=>{
-  const h=$('na').value,a=$('nb').value;if(!h||!a) return;
-  const [xa,xb]=koreksi(xgm||[(+$('ga').value + +$('kb').value)/2,(+$('gb').value + +$('ka').value)/2]);
-  const H=$('hasil'), akhir=H.querySelector('small');
-  const label=(r,teks,ok)=>{const e=document.createElement('em');e.textContent=teks;e.className=ok?'ya':'tidak';r.append(e);};
-  const nilai=(ok,min)=>(ok?'Layak':'Tidak layak')+' (min. '+min+'%)';
-  // baris yang sudah ada: 0-2 hasil akhir, 3-4 pasar ya/tidak, sisanya skor
-  H.querySelectorAll('.row').forEach((r,n)=>{
-    const v=parseFloat(r.querySelector('b').textContent);
-    if(n<3) label(r,nilai(v>=MIN[0]*100,MIN[0]*100),v>=MIN[0]*100);
-    else if(n<5){const ok=Math.max(v,100-v)>=MIN[0]*100;label(r,nilai(ok,MIN[0]*100)+(ok?', pilih '+(v>=50?'Ya':'Tidak'):''),ok);}
-  });
-});
 </script>
 <nav id="nav">
 <button type="button" data-ke="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Beranda</button>
@@ -901,19 +881,21 @@ daftarFT=()=>{
 };
 </script>
 <script>
-// semua pasar dan garisnya; bintang = garis paling menonjol di pasar itu (peluang 60-85%, di atas kebiasaan liga)
+// semua pasar dan garisnya; sorotan = garis paling menonjol di pasar itu (peluang 60-85%, di atas kebiasaan liga)
 function semuaPasar(induk,h,a,semua){
   const el=(tag,teks,ke)=>{const e=document.createElement(tag);e.textContent=teks;ke.append(e);return e;};
   const grup=[['Hasil akhir & peluang ganda',o=>o.kat==='1x2'],['Total gol',o=>o.kat==='total'],['Kedua tim mencetak gol',o=>o.kat==='btts'],
     ['Handicap',o=>o.kat==='handicap'],['Gol '+h,o=>o.kat==='gol '+h],['Gol '+a,o=>o.kat==='gol '+a],['Sepak pojok',o=>o.teks.startsWith('Sepak pojok')]];
+  const kartu=el('div','',induk); kartu.className='blok'; induk=kartu;
   el('h3','Semua pasar',induk);
+  el('p','Ketuk pasar untuk melihat semua pilihannya. Yang disorot paling menarik di pasar itu.',induk).className='ket';
   grup.forEach(([nama,cocok])=>{
     const L=semua.filter(cocok).sort((x,y)=>x.teks.localeCompare(y.teks,'id',{numeric:true}));
     if(!L.length) return;
     const top=L.filter(o=>o.p>=.6&&o.p<=.85).sort((x,y)=>(y.p-y.dasar)-(x.p-x.dasar))[0];
     const d=el('details','',induk);
-    el('summary',nama+(top?': ★ '+top.teks+' '+angka(top.p):''),d);
-    L.forEach(o=>el('p',(o===top?'★ ':'')+o.teks+' · '+angka(o.p),d));
+    el('span',nama,el('summary','',d));
+    L.forEach(o=>{const r=el('p','',d);r.className='garis'+(o===top?' saranku':'');el('span',o.teks,r);el('span',angka(o.p),r);});
   });
 }
 $('f').addEventListener('submit',()=>{
@@ -922,19 +904,22 @@ $('f').addEventListener('submit',()=>{
   const [xa,xb]=koreksi(xgm||[(+$('ga').value + +$('kb').value)/2,(+$('gb').value + +$('ka').value)/2]);
   const data=xgm&&liga&&liga.H?liga.H:null, tgl=$('tanggal').value;
   const riwayat=data?evaluasi(data,tgl).riwayat:[];
-  kotak.replaceChildren();
+  const saran=document.createElement('div'); saran.className='blok';
+  const el=(tag,teks,ke,kelas='')=>{const e=document.createElement(tag);e.textContent=teks;e.className=kelas;ke.append(e);return e;};
+  el('h3','Saran pilihan',saran);
+  kotak.replaceChildren(saran);
   window.terakhir={xa,xb,h,a,teks:[]};
   pilih(xa,xb,h,a,(data||[]).filter(m=>m.d<tgl)).forEach((o,x)=>{
-    if(!(x===0&&o.p<MIN[0])) terakhir.teks.push([x,o.teks,o.p]);
-    const judul=document.createElement('h3'), isi=document.createElement('p');
     const lewati=x===0&&o.p<MIN[0];
-    judul.textContent=['Pilihan utama','Pilihan aman'][x]+': '+(lewati?'lewati':o.teks);
+    if(!lewati) terakhir.teks.push([x,o.teks,o.p]);
+    const k=el('div','',saran,'saran');
+    el('span',['Pilihan utama','Pilihan aman'][x],k);
+    if(lewati){el('b','Lewati saja',k);el('span','Belum ada yang cukup kuat (batas '+Math.round(MIN[0]*100)+'%).',k);return;}
+    const baris=el('div','',k); el('b',o.teks,baris); el('strong',angka(o.p),baris);
     const mirip=riwayat.map(r=>r[x]).filter(r=>Math.abs(r[0]-o.p)<=.05);
-    if(lewati){isi.textContent='Tidak ada pilihan lain yang mencapai '+Math.round(MIN[0]*100)+'%. Tertinggi: '+o.teks+', '+angka(o.p)+'.';kotak.append(judul,isi);return;}
-    isi.textContent='Peluang '+angka(o.p)+'. '+(mirip.length>=10?
-      'Di laga lalu, peluang setara kena '+Math.round(mirip.filter(r=>r[1]).length/mirip.length*100)+'% dari '+mirip.length+' laga.':riwayat.length?'Hanya '+mirip.length+' laga lalu dengan peluang setara (minimal 10 untuk dinilai).':'Riwayat laga gagal dimuat. Periksa internet, lalu pilih liga lagi.');
-    kotak.append(judul,isi);
+    if(mirip.length>=10) el('span','Peluang setara di laga lalu: kena '+Math.round(mirip.filter(r=>r[1]).length/mirip.length*100)+'% dari '+mirip.length+' laga.',k);
   });
+  if(!riwayat.length) el('span','Riwayat laga belum termuat, jadi saran ini belum bisa dibandingkan dengan hasil lalu.',saran,'ket');
   semuaPasar(kotak,h,a,pilih.semua);
   const w=document.createTreeWalker(H,NodeFilter.SHOW_TEXT);
   while(w.nextNode()) w.currentNode.nodeValue=w.currentNode.nodeValue.replace(/(\d)\.(\d)/g,'$1,$2');
@@ -1003,7 +988,7 @@ $('f').addEventListener('submit',()=>{
 </script>
 <script>
 // daftar laga (pengganti dropdown) dan halaman analisa
-const pilihKetat=document.createElement('label'); pilihKetat.textContent='Tingkat keyakinan';
+const pilihKetat=document.createElement('label'); pilihKetat.textContent='Minimal peluang pilihan utama';
 const sk=document.createElement('select'); pilihKetat.append(sk);
 [['0.6','Normal (60%): paling banyak pilihan'],['0.65','Ketat (65%)'],['0.7','Sangat ketat (70%): paling jarang']].forEach(([v,t])=>sk.add(new Option(t,v)));
 sk.value=String(MIN[0]);
@@ -1497,7 +1482,7 @@ $('f').addEventListener('submit',()=>{
     if(u.pakai){const R={};data.filter(m=>m.d<tgl_).sort((x,y)=>x.d.localeCompare(y.d)).forEach(m=>majuElo(R,m));
       const P=hasilBola(xa,xb).P; p3=peluangElo(R,h,a).map((v,n)=>(v+P[n])/2);}
   }
-  const r=hasilBola(xa,xb,h,a,p3), box=document.createElement('div'); box.className='prediksi';
+  const r=hasilBola(xa,xb,h,a,p3), box=document.createElement('div'); box.className='prediksi blok';
   const tulis=(tag,teks)=>{const x=document.createElement(tag);x.textContent=teks;box.append(x);};
   tulis('h3','Hasil prediksi: '+r.teks);
   tulis('p',h+' '+angka(r.P[0])+' · Seri '+angka(r.P[1])+' · '+a+' '+angka(r.P[2]));
