@@ -125,6 +125,9 @@ body[data-tab=home] #home{display:flex;flex-direction:column;gap:12px}
 #home .tentang .nota{margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:.8rem;text-align:center}
 
 /* catatan */
+#catatan .halaman{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#catatan .halaman button{min-height:44px;padding:8px 14px}
+#catatan .halaman button:disabled{opacity:.4;cursor:default}
 #catatan{margin-block:0 12px;width:100%;max-width:none}
 body[data-tab=catatan] #catatan{display:flex;flex-direction:column;gap:12px}
 #catatan .kartu{margin:0;padding:18px}#catatan p{margin:6px 0 0;font-size:.9rem}#catatan .kartu>p:only-child{margin:0}
@@ -1271,7 +1274,7 @@ const labelWaktu=(c,w)=>c.tanggal+' · '+(w?'Kick-off '+new Date(w).toLocaleTime
 function isiStatus(el,c,live){el.textContent=live?'LIVE':c.skor?'Skor '+c.skor:Date.parse(infoLaga(c).w)>Date.now()?'Belum mulai':'Menunggu hasil';el.classList.toggle('live',live);}
 // ambil jadwal ESPN untuk catatan yang belum punya jam atau sedang dimainkan
 async function lengkapiCatatan(){
-  const perlu=catatan.slice(-15).filter(c=>{const {w}=infoLaga(c);return KODE[c.liga]&&!c.nilai&&!c.skor?!w||Date.now()>=Date.parse(w):KODE[c.liga]&&!w;});
+  const perlu=tampak.filter(c=>{const {w}=infoLaga(c);return KODE[c.liga]&&!c.nilai&&!c.skor?!w||Date.now()>=Date.parse(w):KODE[c.liga]&&!w;});
   await Promise.allSettled(perlu.map(c=>ambilBulan(KODE[c.liga],c.tanggal.slice(0,7).replace('-',''))));
 }
 async function segarkanCatatan(hasil){
@@ -1295,6 +1298,7 @@ function tombolHapus(induk,teks,aksi){
   };
   induk.append(b);
 }
+const PER_HAL=5; let halCatatan=1, tampak=[];
 function tampilCatatan(){
   kartuCatatan.replaceChildren();
   const el=(tag,teks,induk=kartuCatatan,kelas)=>{const e=document.createElement(tag);e.textContent=teks;if(kelas)e.className=kelas;induk.append(e);return e;};
@@ -1311,7 +1315,10 @@ function tampilCatatan(){
   });
   if(!catatan.length) el('p','Belum ada catatan. Buka analisa laga sebelum kick-off, lalu pilihannya tercatat di sini.',el('div','',kartuCatatan,'kartu'));
   const waktu=c=>Date.parse(infoLaga(c).w||c.tanggal);
-  catatan.slice(-15).sort((x,y)=>waktu(y)-waktu(x)).forEach(c=>{
+  const jumlahHal=Math.max(1,Math.ceil(catatan.length/PER_HAL));
+  halCatatan=Math.min(halCatatan,jumlahHal);
+  tampak=[...catatan].sort((x,y)=>waktu(y)-waktu(x)).slice((halCatatan-1)*PER_HAL,halCatatan*PER_HAL);
+  tampak.forEach(c=>{
     const kartu=el('div','',kartuCatatan,'kartu laga-catatan'), kepala=el('div','',kartu,'kepala');
     const {w,live}=infoLaga(c);
     if(w&&!c.w){c.w=w;simpanCatatan();}
@@ -1336,6 +1343,14 @@ function tampilCatatan(){
     });
     tombolHapus(kartu,'Hapus catatan ini',()=>{catatan.splice(catatan.indexOf(c),1);});
   });
+  if(jumlahHal>1){
+    const nav=el('nav','',kartuCatatan,'halaman'); nav.setAttribute('aria-label','Halaman catatan');
+    const tbl=(teks,ke)=>{const b=el('button',teks,nav,'tbl');b.type='button';b.disabled=ke<1||ke>jumlahHal;
+      b.onclick=()=>{halCatatan=ke;tampilCatatan();scrollTo(0,0);segarkanCatatan(false);};};
+    tbl('‹ Sebelumnya',halCatatan-1);
+    el('span',halCatatan+' / '+jumlahHal,nav);
+    tbl('Berikutnya ›',halCatatan+1);
+  }
   const bawah=el('div','',kartuCatatan,'kartu');
   el('h2','Cadangan',bawah);
   const tombolan=el('div','',bawah,'dua');
